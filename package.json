@@ -1,0 +1,17 @@
+{
+  "name": "livinggraph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node app/server.mjs",
+    "test": "node --test",
+    "check": "node --check app/server.mjs && node --check app/public/explorer.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

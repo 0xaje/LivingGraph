@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore executable knowledge through datasets, methods and reproducible results on Gno.land.">
+  <meta property="og:title" content="LivingGraph">
+  <meta property="og:description" content="Follow a result back to the data and method that produced it.">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/explorer.mjs" type="module"></script>
+  <title>LivingGraph — The knowledge atlas</title>
+</head>
+<body>
+  <a class="skip" href="#explorer">Skip to explorer</a>
+  <header class="masthead content">
+    <a class="wordmark" href="/" aria-label="LivingGraph home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>LivingGraph</a>
+    <nav aria-label="Main"><a href="#explorer">Explore</a><a href="#about">About</a></nav>
+    <button type="button" id="theme" class="quiet">Theme</button>
+  </header>
+  <main>
+    <section class="intro content" aria-labelledby="headline">
+      <p class="eyebrow">The knowledge atlas</p>
+      <h1 id="headline">Follow the work.</h1>
+      <p class="lede">Trace a result to its data and method. Open the exact revision, compare a fork, or reproduce a recorded run.</p>
+      <a class="primary" href="#explorer">Explore the graph <span aria-hidden="true">↓</span></a>
+    </section>
+    <section id="explorer" class="content explorer" aria-labelledby="explorer-heading">
+      <div class="section-heading"><h2 id="explorer-heading">Knowledge explorer</h2><span id="network" class="network">Checking network</span></div>
+      <div class="toolbar">
+        <label class="search"><span>Find knowledge</span><input id="search" type="search" placeholder="Search datasets, models or runs"></label>
+        <div class="views" aria-label="View"><button type="button" id="graph-view" aria-pressed="true">Graph</button><button type="button" id="list-view" aria-pressed="false">List</button></div>
+        <button type="button" class="quiet" id="refresh">Refresh</button>
+      </div>
+      <div class="workspace">
+        <div>
+          <p id="notice" role="status"></p>
+          <div id="graph" hidden><canvas aria-hidden="true"></canvas><div id="nodes"></div></div>
+          <div id="list" hidden></div>
+          <ul id="legend" class="legend" aria-label="Graph legend" hidden><li><span class="shape dataset"></span>Dataset</li><li><span class="shape model"></span>Model</li><li><span class="shape run"></span>Run</li><li>Dashed link · Fork</li></ul>
+        </div>
+        <aside id="inspector" aria-label="Selected contribution"><h3>Inspect a contribution</h3><p>Choose a dataset, model or recorded run to open its details.</p></aside>
+      </div>
+      <div class="native"><span>Publish, fork or record a run in Gnoweb.</span><a id="datasets-link" hidden>Dataset realm ↗</a><a id="models-link" hidden>Model realm ↗</a></div>
+    </section>
+    <section id="about" class="content about" aria-labelledby="about-heading">
+      <h2 id="about-heading">Knowledge you can retrace</h2>
+      <p>Contributors publish datasets and methods independently. A recorded run names the exact dataset revision it used, so you can revisit the result when the data changes.</p>
+      <p>Reproduction checks the calculation. Assess the quality and meaning of the source data separately.</p>
+    </section>
+  </main>
+  <footer class="content"><strong>LivingGraph</strong><span>Powered by Gno.land</span></footer>
+</body>
+</html>
