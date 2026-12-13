@@ -39,6 +39,22 @@ function decode(data, header, width, map) {
   });
 }
 
+const resources = new Map([
+  ['dataset', {collection: 'datasets', path: 'list', width: 3, decode: (id, owner, latest) =>
+    ({id: datasetID(id), owner: address(owner), latest: integer(latest, 1)})}],
+  ['model', {collection: 'models', path: 'models', width: 5, decode: (id, owner, dataset, method, parent) =>
+    ({id: datasetID(id), owner: address(owner), dataset: datasetID(dataset),
+      algorithm: algorithm(method), parent: parent ? datasetID(parent) : null})}],
+  ['run', {collection: 'runs', path: 'runs', width: 5, decode: (id, model, version, milli, runner) =>
+    ({id: integer(id, 1), model: datasetID(model), version: integer(version, 1),
+      milli: integer(milli, -1e9, 1e9), runner: address(runner)})}],
+]);
+
+export function objectID(kind, id) {
+  if (!resources.has(kind)) throw new Error('Unknown contribution type.');
+  return kind === 'run' ? integer(id, 1) : datasetID(id);
+}
+
 export class GnoClient {
   constructor({rpc, chain, datasetRealm, modelRealm, fetcher = fetch}) {
     this.rpc = new URL(rpc);
@@ -88,25 +104,63 @@ export class GnoClient {
     return Buffer.from(encoded, 'base64').toString('utf8');
   }
 
+  realmFor(kind) {
+    return kind === 'dataset' ? this.datasetRealm : this.modelRealm;
+  }
+
+  async readObjects(kind, route, height) {
+    const schema = resources.get(kind);
+    const source = await this.render(this.realmFor(kind), route, height);
+    return decode(source, schema.collection, schema.width, schema.decode);
+  }
+
   async graph(offset = 0) {
     integer(offset, 0);
     const height = await this.status();
-    const [datasets, models, runs] = await Promise.all([
-      this.render(this.datasetRealm, 'api-v1/list/' + offset, height),
-      this.render(this.modelRealm, 'api-v1/models/' + offset, height),
-      this.render(this.modelRealm, 'api-v1/runs/' + offset, height),
-    ]);
-    return {
-      chain: this.chain, height, offset,
-      datasets: decode(datasets, 'datasets', 3, (id, owner, latest) =>
-        ({id: datasetID(id), owner: address(owner), latest: integer(latest, 1)})),
-      models: decode(models, 'models', 5, (id, owner, dataset, method, parent) =>
-        ({id: datasetID(id), owner: address(owner), dataset: datasetID(dataset),
-          algorithm: algorithm(method), parent: parent ? datasetID(parent) : null})),
-      runs: decode(runs, 'runs', 5, (id, model, version, milli, runner) =>
-        ({id: integer(id, 1), model: datasetID(model), version: integer(version, 1),
-          milli: integer(milli, -1e9, 1e9), runner: address(runner)})),
+    const pages = await Promise.all([...resources].map(async ([kind, schema]) => [
+      schema.collection, await this.readObjects(kind, 'api-v1/' + schema.path + '/' + offset, height),
+    ]));
+    return {chain: this.chain, height, offset, realms: {dataset: this.datasetRealm, model: this.modelRealm},
+      ...Object.fromEntries(pages)};
+  }
+
+  async object(kind, id) {
+    const key = objectID(kind, id);
+    const height = await this.status();
+    const read = async (type, identifier) => {
+      const rows = await this.readObjects(type, 'api-v1/' + type + '/' + identifier + '/detail', height);
+      if (rows.length > 1 || (rows.length && rows[0].id !== identifier)) {
+        throw new Error('The realm did not return the requested contribution.');
+      }
+      return rows[0] ?? null;
     };
+    const item = await read(kind, key);
+    if (!item) return null;
+    const related = [];
+    if (kind === 'run') {
+      const model = await read('model', item.model);
+      if (model) {
+        related.push({kind: 'model', item: model});
+        const dataset = await read('dataset', model.dataset);
+        if (dataset) related.push({kind: 'dataset', item: dataset});
+      }
+    }
+    return {item, related, chain: this.chain, height, realm: this.realmFor(kind)};
+  }
+
+  async replay(id) {
+    const key = objectID('run', id);
+    const height = await this.status();
+    const response = await this.render(this.modelRealm, 'api-v1/run/' + key + '/replay', height);
+    const rows = decode(response, 'replay', 4, (run, version, milli, matches) => {
+      if (matches !== 'true' && matches !== 'false') throw new Error('Invalid realm replay result.');
+      return {id: integer(run, 1), version: integer(version, 1), milli: integer(milli, -1e9, 1e9),
+        matches: matches === 'true'};
+    });
+    if (rows.length > 1 || (rows.length && rows[0].id !== key)) {
+      throw new Error('The realm did not replay the requested run.');
+    }
+    return rows[0] ?? null;
   }
 
   async revision(id, version, height) {

@@ -3,6 +3,9 @@ const kinds = ['dataset', 'model', 'run'];
 const labels = {dataset: 'Datasets', model: 'Models', run: 'Recorded runs'};
 const query = new URLSearchParams(location.search);
 let selection = query.get('object');
+let selectedChain = query.get('chain');
+let selectedRealm = query.get('realm');
+const discovered = new Map();
 let data;
 let graphView = true;
 const nodeButtons = new Map();
@@ -40,10 +43,22 @@ function titleFor(kind, item) {
   return kind === 'run' ? 'Run ' + item.id : item.id;
 }
 
+function realmFor(kind) {
+  return kind === 'dataset' ? data.realms.dataset : data.realms.model;
+}
+
+function itemFor(kind, id) {
+  return data[kind + 's'].find(item => String(item.id) === String(id)) ?? discovered.get(idFor(kind, id));
+}
+
 function showObject(key) {
   selection = key;
   const url = new URL(location.href);
+  selectedChain = data.chain;
+  selectedRealm = realmFor(key.split(':')[0]);
   url.searchParams.set('object', key);
+  url.searchParams.set('chain', selectedChain);
+  url.searchParams.set('realm', selectedRealm);
   history.replaceState(null, '', url);
   for (const [id, button] of nodeButtons) button.setAttribute('aria-pressed', String(id === key));
   inspect();
@@ -146,14 +161,10 @@ function property(list, label, value) {
 function reference(list, label, kind, id) {
   list.append(el('dt', label));
   const value = el('dd');
-  if (data[kind + 's'].some(item => String(item.id) === String(id))) {
-    const button = el('button', titleFor(kind, {id}), 'quiet');
-    button.type = 'button';
-    button.addEventListener('click', () => showObject(idFor(kind, id)));
-    value.append(button);
-  } else {
-    value.textContent = id + ' · outside this view';
-  }
+  const button = el('button', titleFor(kind, {id}), 'quiet');
+  button.type = 'button';
+  button.addEventListener('click', () => showObject(idFor(kind, id)));
+  value.append(button);
   list.append(value);
 }
 
@@ -171,11 +182,32 @@ function readRevision(id, version, height) {
 function inspect() {
   const aside = find('inspector');
   const [kind, id] = (selection ?? '').split(':');
-  const item = kinds.includes(kind) && data?.[kind + 's'].find(entry => String(entry.id) === id);
-  if (!item) {
+  if (!data || !kinds.includes(kind) || !id) {
     aside.replaceChildren(el('h3', 'Inspect a contribution'),
-      el('p', selection && data ? 'This contribution is outside the current graph window.' :
-        'Choose a dataset, model or recorded run to open its details.'));
+      el('p', 'Choose a dataset, model or recorded run to open its details.'));
+    return;
+  }
+  if ((selectedChain && selectedChain !== data.chain) || (selectedRealm && selectedRealm !== realmFor(kind))) {
+    aside.replaceChildren(el('h3', 'Different deployment'),
+      el('p', 'This contribution link points to another chain or realm. Open it on the matching LivingGraph deployment.'));
+    return;
+  }
+  const item = itemFor(kind, id);
+  if (!item) {
+    const pending = selection;
+    const observed = data;
+    aside.replaceChildren(el('h3', 'Reading contribution'), el('p', 'Looking up the exact identifier in Gno.'));
+    read('/api/object?' + new URLSearchParams({kind, id})).then(result => {
+      if (selection !== pending || data !== observed) return;
+      if (result.chain !== data.chain || result.realm !== realmFor(kind)) throw new Error('The contribution deployment changed.');
+      discovered.set(pending, result.item);
+      for (const entry of result.related) discovered.set(idFor(entry.kind, entry.item.id), entry.item);
+      inspect();
+    }).catch(error => {
+      if (selection === pending && data === observed) {
+        aside.replaceChildren(el('h3', 'Contribution unavailable'), el('p', error.message));
+      }
+    });
     return;
   }
   const detail = el('dl');
@@ -224,7 +256,8 @@ function inspect() {
     property(detail, 'Result', (item.milli / 1000).toFixed(3));
     property(detail, 'Pinned version', 'v' + item.version);
     reference(detail, 'Model', 'model', item.model);
-    const method = data.models.find(model => model.id === item.model);
+    addRealmReplay(aside, item);
+    const method = itemFor('model', item.model);
     if (method) {
       reference(detail, 'Input dataset', 'dataset', method.dataset);
       addReplay(aside, item, method);
@@ -233,8 +266,33 @@ function inspect() {
   }
 }
 
+function addRealmReplay(aside, run) {
+  const button = el('button', 'Replay in Gno', 'quiet');
+  button.type = 'button';
+  const result = el('output');
+  result.setAttribute('aria-live', 'polite');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    result.className = '';
+    result.textContent = 'Replaying in the Gno realm…';
+    try {
+      const replay = await read('/api/replay?' + new URLSearchParams({id: run.id}));
+      const matches = replay.matches && replay.version === run.version && replay.milli === run.milli;
+      result.className = matches ? 'verified' : 'error';
+      result.textContent = (replay.milli / 1000).toFixed(3) + ' · ' +
+        (matches ? 'Gno matched recorded run' : 'Gno returned a different result or revision');
+    } catch (error) {
+      result.className = 'error';
+      result.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  aside.append(button, result);
+}
+
 function addReplay(aside, run, method) {
-  const button = el('button', 'Reproduce result', 'quiet');
+  const button = el('button', 'Reproduce in browser', 'quiet');
   button.type = 'button';
   const result = el('output');
   result.setAttribute('aria-live', 'polite');
@@ -298,6 +356,7 @@ async function refresh() {
   find('notice').textContent = 'Reading LivingGraph realms…';
   try {
     data = await read('/api/graph');
+    discovered.clear();
     find('network').textContent = data.chain + ' · Node height ' + data.height;
     find('network').title = 'Showing up to twenty objects per category';
   } catch (error) {

@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestIndependentOwnershipAndHistoricalReplay(cur realm, t *testing.T) {
 		replayed != 20000 || !matches || alternative != 48000 {
 		t.Fatal("latest, pinned, replay, or fork output did not match")
 	}
-	lineage := Render("api-v1/models/0")
+	lineage := Render(cur, "api-v1/models/0")
 	if !strings.Contains(lineage, "baseline\t"+bob.String()+"\treadings\tmean\t") ||
 		!strings.Contains(lineage, "alternative\t"+alice.String()+"\treadings\tpeak\tbaseline") {
 		t.Fatal(lineage)
@@ -48,5 +49,27 @@ func TestNegativeMeanAndPeak(cur realm, t *testing.T) {
 	_, peak := Preview(cross(cur), "subzero-peak", 1)
 	if mean != -1666 || peak != -1000 {
 		t.Fatal("expected signed arithmetic with truncation toward zero")
+	}
+}
+
+func TestOlderRunRemainsAddressable(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	dataset.Publish(cross(cur), "history", 0, "3,9")
+	Create(cross(cur), "history-mean", "history", "mean")
+	first := strconv.Itoa(Record(cross(cur), "history-mean", 0))
+	for i := 0; i < 20; i++ {
+		Record(cross(cur), "history-mean", 0)
+	}
+	page := Render(cur, "api-v1/runs/0")
+	if strings.Contains(page, "\n"+first+"\t") {
+		t.Fatal("the old run should fall outside the newest twenty")
+	}
+	execution := Render(cur, "api-v1/run/"+first+"/detail")
+	if !strings.Contains(execution, "\n"+first+"\thistory-mean\t1\t6000\t") {
+		t.Fatal(execution)
+	}
+	replayed := Render(cur, "api-v1/run/"+first+"/replay")
+	if replayed != "livinggraph/replay/1\n"+first+"\t1\t6000\ttrue\n" {
+		t.Fatal(replayed)
 	}
 }

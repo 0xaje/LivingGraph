@@ -109,15 +109,50 @@ func offsetFor(value string, total int) int {
 	return offset
 }
 
-func Render(path string) string {
+func modelRow(id string) string {
+	item := models[id]
+	return id + "\t" + item.Owner.String() + "\t" + item.Dataset + "\t" + item.Algorithm + "\t" + item.Parent + "\n"
+}
+
+func runRow(id int) string {
+	item := runs[id-1]
+	return strconv.Itoa(id) + "\t" + item.Model + "\t" + strconv.Itoa(item.Version) +
+		"\t" + strconv.FormatInt(item.Value, 10) + "\t" + item.Runner.String() + "\n"
+}
+
+func Render(cur realm, path string) string {
 	fields := strings.Split(path, "/")
+	if len(fields) == 4 && fields[0] == "api-v1" {
+		if fields[1] == "model" && fields[3] == "detail" {
+			id := fields[2]
+			if !dataset.Slug(id) || models[id].Algorithm == "" {
+				return "livinggraph/models/1\n"
+			}
+			return "livinggraph/models/1\n" + modelRow(id)
+		}
+		if fields[1] == "run" {
+			id, err := strconv.Atoi(fields[2])
+			if fields[3] == "detail" {
+				if err != nil || id < 1 || id > len(runs) {
+					return "livinggraph/runs/1\n"
+				}
+				return "livinggraph/runs/1\n" + runRow(id)
+			}
+			if fields[3] == "replay" {
+				if err != nil || id < 1 || id > len(runs) {
+					return "livinggraph/replay/1\n"
+				}
+				value, matches := Reproduce(cur, id)
+				return "livinggraph/replay/1\n" + strconv.Itoa(id) + "\t" + strconv.Itoa(runs[id-1].Version) +
+					"\t" + strconv.FormatInt(value, 10) + "\t" + strconv.FormatBool(matches) + "\n"
+			}
+		}
+	}
 	if len(fields) == 3 && fields[0] == "api-v1" && fields[1] == "models" {
 		offset := offsetFor(fields[2], len(keys))
 		result := "livinggraph/models/1\n"
 		for i := offset; i < len(keys) && i-offset < pageSize; i++ {
-			id := keys[i]
-			item := models[id]
-			result += id + "\t" + item.Owner.String() + "\t" + item.Dataset + "\t" + item.Algorithm + "\t" + item.Parent + "\n"
+			result += modelRow(keys[i])
 		}
 		return result
 	}
@@ -125,9 +160,7 @@ func Render(path string) string {
 		offset := offsetFor(fields[2], len(runs))
 		result := "livinggraph/runs/1\n"
 		for i := offset; i < len(runs) && i-offset < pageSize; i++ {
-			item := runs[len(runs)-1-i]
-			result += strconv.Itoa(len(runs)-i) + "\t" + item.Model + "\t" + strconv.Itoa(item.Version) +
-				"\t" + strconv.FormatInt(item.Value, 10) + "\t" + item.Runner.String() + "\n"
+			result += runRow(len(runs) - i)
 		}
 		return result
 	}

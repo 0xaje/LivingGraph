@@ -112,8 +112,20 @@ func lookup(id string, version int) (int, revision) {
 	return version, entry.Versions[version-1]
 }
 
+func datasetRow(id string) string {
+	entry := records[id]
+	return id + "\t" + entry.Owner.String() + "\t" + strconv.Itoa(len(entry.Versions)) + "\n"
+}
+
 func Render(path string) string {
 	fields := strings.Split(path, "/")
+	if len(fields) == 4 && fields[0] == "api-v1" && fields[1] == "dataset" && fields[3] == "detail" {
+		id := fields[2]
+		if !Slug(id) || records[id] == nil {
+			return "livinggraph/datasets/1\n"
+		}
+		return "livinggraph/datasets/1\n" + datasetRow(id)
+	}
 	if len(fields) == 3 && fields[0] == "api-v1" && fields[1] == "list" {
 		offset, err := strconv.Atoi(fields[2])
 		if err != nil || offset < 0 || offset > len(keys) {
@@ -121,9 +133,7 @@ func Render(path string) string {
 		}
 		result := "livinggraph/datasets/1\n"
 		for i := offset; i < len(keys) && i-offset < pageSize; i++ {
-			id := keys[i]
-			entry := records[id]
-			result += id + "\t" + entry.Owner.String() + "\t" + strconv.Itoa(len(entry.Versions)) + "\n"
+			result += datasetRow(keys[i])
 		}
 		return result
 	}

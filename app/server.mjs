@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {GnoClient, datasetID, integer} from '../sdk/client.mjs';
+import {GnoClient, datasetID, integer, objectID} from '../sdk/client.mjs';
 
 const datasetRealm = process.env.LIVINGGRAPH_DATASET_REALM ?? 'gno.land/r/livinggraph/dataset';
 const modelRealm = process.env.LIVINGGRAPH_MODEL_REALM ?? 'gno.land/r/livinggraph/model';
@@ -55,6 +55,23 @@ createServer(async (req, res) => {
       return json(res, 200, await client.graph());
     } catch {
       return json(res, 503, {error: 'Could not read both LivingGraph realms. Check the configured chain, RPC and realm paths.'});
+    }
+  }
+  if (url.pathname === '/api/object' || url.pathname === '/api/replay') {
+    const replay = url.pathname === '/api/replay';
+    const kind = replay ? 'run' : url.searchParams.get('kind');
+    let id;
+    try {
+      id = objectID(kind, url.searchParams.get('id'));
+    } catch {
+      return json(res, 400, {error: 'A valid contribution type and identifier are required.'});
+    }
+    try {
+      const result = await (replay ? client.replay(id) : client.object(kind, id));
+      if (result === null) return json(res, 404, {error: 'This contribution does not exist on the configured chain.'});
+      return json(res, 200, result);
+    } catch {
+      return json(res, 503, {error: replay ? 'The Gno realm could not reproduce the run.' : 'Could not read this contribution from Gno.'});
     }
   }
   if (url.pathname === '/api/revision') {
