@@ -3,65 +3,77 @@
   "gnoRef": "v1.8.1",
   "gnoCommit": "296f29ac3a70e2110bdc84c0975aa43625b31132",
   "command": "node scripts/local-proof.mjs",
-  "context": "Ephemeral local chain with disposable signers and a real Chromium browser. Transactions are local and no longer queryable after cleanup.",
+  "context": "Ephemeral gnodev staging chain with signed addpkg deployments in an address-owned namespace, disposable signers and a real Chromium browser. Transactions are local and no longer queryable after cleanup.",
   "execution": {
     "chain": "livinggraph-proof",
     "transactions": [
       {
+        "label": "Deploy gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset",
+        "receipt": "OK!\nGAS WANTED: 20000000\nGAS USED:   8895684\nHEIGHT:     3\nSTORAGE DELTA:  9651 bytes\nSTORAGE FEE:    965100ugnot\nTOTAL TX COST:  1165100ugnot\nEVENTS:     [{\"bytes_delta\":9651,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":965100},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset\"}]\nINFO:       \nTX HASH:    I7DEa7etPuw08YDLxzZpaBGPZ13s3c40obA+Ps4FSRY=\nPKGPATH:    gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset"
+      },
+      {
+        "label": "Deploy gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model",
+        "receipt": "OK!\nGAS WANTED: 20000000\nGAS USED:   11144223\nHEIGHT:     5\nSTORAGE DELTA:  14579 bytes\nSTORAGE FEE:    1457900ugnot\nTOTAL TX COST:  1657900ugnot\nEVENTS:     [{\"bytes_delta\":14579,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":1457900},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"}]\nINFO:       \nTX HASH:    m5lumeqJ16oHUypI6s4G2syc0wm29HPX+Qh3NZjVZKk=\nPKGPATH:    gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model"
+      },
+      {
         "label": "Publish v1",
-        "receipt": "(1 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3310661\nHEIGHT:     3\nSTORAGE DELTA:  2282 bytes\nSTORAGE FEE:    228200ugnot\nTOTAL TX COST:  428200ugnot\nEVENTS:     [{\"type\":\"DatasetPublished\",\"attrs\":[{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"version\",\"value\":\"1\"}],\"pkg_path\":\"gno.land/r/livinggraph/dataset\"},{\"bytes_delta\":2282,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":228200},\"pkg_path\":\"gno.land/r/livinggraph/dataset\"}]\nINFO:       \nTX HASH:    Y1njuJjuC1tWG/RVRHsDYtxHy8FxOAUYuv4WmkVhNpU="
+        "receipt": "(1 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3337926\nHEIGHT:     7\nSTORAGE DELTA:  2398 bytes\nSTORAGE FEE:    239800ugnot\nTOTAL TX COST:  439800ugnot\nEVENTS:     [{\"type\":\"DatasetPublished\",\"attrs\":[{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"version\",\"value\":\"1\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset\"},{\"bytes_delta\":2398,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":239800},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset\"}]\nINFO:       \nTX HASH:    /KJnV0GpaMzr83Bii8Jqsqb07eypXdjYLFgSUJaCqI4="
       },
       {
         "label": "Create baseline",
-        "receipt": "OK!\nGAS WANTED: 20000000\nGAS USED:   3518826\nHEIGHT:     5\nSTORAGE DELTA:  1143 bytes\nSTORAGE FEE:    114300ugnot\nTOTAL TX COST:  314300ugnot\nEVENTS:     [{\"type\":\"ModelPublished\",\"attrs\":[{\"key\":\"model\",\"value\":\"rainfall-mean\"},{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"parent\",\"value\":\"\"},{\"key\":\"algorithm\",\"value\":\"mean\"}],\"pkg_path\":\"gno.land/r/livinggraph/model\"},{\"bytes_delta\":1143,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":114300},\"pkg_path\":\"gno.land/r/livinggraph/model\"}]\nINFO:       \nTX HASH:    LLlFm95vCtoRlmVeSAE9YiuF53iCajWSW5/yG3D4t0g="
+        "receipt": "OK!\nGAS WANTED: 20000000\nGAS USED:   3569661\nHEIGHT:     9\nSTORAGE DELTA:  1172 bytes\nSTORAGE FEE:    117200ugnot\nTOTAL TX COST:  317200ugnot\nEVENTS:     [{\"type\":\"ModelPublished\",\"attrs\":[{\"key\":\"model\",\"value\":\"rainfall-mean\"},{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"parent\",\"value\":\"\"},{\"key\":\"algorithm\",\"value\":\"mean\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"},{\"bytes_delta\":1172,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":117200},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"}]\nINFO:       \nTX HASH:    71jCFUIv6ehpE1aN8ZNz4D42SrqpEmHPS3IMJL1kb1s="
       },
       {
         "label": "Record baseline v1",
-        "receipt": "(1 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3613469\nHEIGHT:     7\nSTORAGE DELTA:  932 bytes\nSTORAGE FEE:    93200ugnot\nTOTAL TX COST:  293200ugnot\nEVENTS:     [{\"type\":\"ExecutionRecorded\",\"attrs\":[{\"key\":\"run\",\"value\":\"1\"},{\"key\":\"model\",\"value\":\"rainfall-mean\"},{\"key\":\"version\",\"value\":\"1\"},{\"key\":\"milli\",\"value\":\"20000\"}],\"pkg_path\":\"gno.land/r/livinggraph/model\"},{\"bytes_delta\":932,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":93200},\"pkg_path\":\"gno.land/r/livinggraph/model\"}]\nINFO:       \nTX HASH:    HpfbiJOmRYtFNi6GvbjZ0s9KnYUeyFkFqgo5NtBDydw="
+        "receipt": "(1 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3666668\nHEIGHT:     11\nSTORAGE DELTA:  961 bytes\nSTORAGE FEE:    96100ugnot\nTOTAL TX COST:  296100ugnot\nEVENTS:     [{\"type\":\"ExecutionRecorded\",\"attrs\":[{\"key\":\"run\",\"value\":\"1\"},{\"key\":\"model\",\"value\":\"rainfall-mean\"},{\"key\":\"version\",\"value\":\"1\"},{\"key\":\"milli\",\"value\":\"20000\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"},{\"bytes_delta\":961,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":96100},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"}]\nINFO:       \nTX HASH:    IBMyUIwhLF487Y2wjm5RO0AwuPo99eEBKBqyo0gdjoI="
       },
       {
         "label": "Publish v2",
-        "receipt": "(2 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3544175\nHEIGHT:     9\nSTORAGE DELTA:  553 bytes\nSTORAGE FEE:    55300ugnot\nTOTAL TX COST:  255300ugnot\nEVENTS:     [{\"type\":\"DatasetPublished\",\"attrs\":[{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"version\",\"value\":\"2\"}],\"pkg_path\":\"gno.land/r/livinggraph/dataset\"},{\"bytes_delta\":553,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":55300},\"pkg_path\":\"gno.land/r/livinggraph/dataset\"}]\nINFO:       \nTX HASH:    bNT1wrbsyUaNMvLVxPUoNZzAWsBst1UiyZwLbsymGXI="
+        "receipt": "(2 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3573247\nHEIGHT:     13\nSTORAGE DELTA:  582 bytes\nSTORAGE FEE:    58200ugnot\nTOTAL TX COST:  258200ugnot\nEVENTS:     [{\"type\":\"DatasetPublished\",\"attrs\":[{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"version\",\"value\":\"2\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset\"},{\"bytes_delta\":582,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":58200},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset\"}]\nINFO:       \nTX HASH:    ka0E7KGp2Bsl0wve84C/G9cMLnsfm02haVj9ihKmFK4="
       },
       {
         "label": "Record latest v2",
-        "receipt": "(2 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3836789\nHEIGHT:     11\nSTORAGE DELTA:  618 bytes\nSTORAGE FEE:    61800ugnot\nTOTAL TX COST:  261800ugnot\nEVENTS:     [{\"type\":\"ExecutionRecorded\",\"attrs\":[{\"key\":\"run\",\"value\":\"2\"},{\"key\":\"model\",\"value\":\"rainfall-mean\"},{\"key\":\"version\",\"value\":\"2\"},{\"key\":\"milli\",\"value\":\"36000\"}],\"pkg_path\":\"gno.land/r/livinggraph/model\"},{\"bytes_delta\":618,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":61800},\"pkg_path\":\"gno.land/r/livinggraph/model\"}]\nINFO:       \nTX HASH:    UNcK1cGgHCYbhFrWwjn6ryG5KT3SPPH+8L0b9qOZUzM="
+        "receipt": "(2 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3891681\nHEIGHT:     15\nSTORAGE DELTA:  647 bytes\nSTORAGE FEE:    64700ugnot\nTOTAL TX COST:  264700ugnot\nEVENTS:     [{\"type\":\"ExecutionRecorded\",\"attrs\":[{\"key\":\"run\",\"value\":\"2\"},{\"key\":\"model\",\"value\":\"rainfall-mean\"},{\"key\":\"version\",\"value\":\"2\"},{\"key\":\"milli\",\"value\":\"36000\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"},{\"bytes_delta\":647,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":64700},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"}]\nINFO:       \nTX HASH:    7kYzZzSWshE+u1xl/vFLTRs6cp7hMmD3PbPRqR6bRBU="
       },
       {
         "label": "Fork baseline",
-        "receipt": "OK!\nGAS WANTED: 20000000\nGAS USED:   3197953\nHEIGHT:     13\nSTORAGE DELTA:  830 bytes\nSTORAGE FEE:    83000ugnot\nTOTAL TX COST:  283000ugnot\nEVENTS:     [{\"type\":\"ModelPublished\",\"attrs\":[{\"key\":\"model\",\"value\":\"rainfall-peak\"},{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"parent\",\"value\":\"rainfall-mean\"},{\"key\":\"algorithm\",\"value\":\"peak\"}],\"pkg_path\":\"gno.land/r/livinggraph/model\"},{\"bytes_delta\":830,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":83000},\"pkg_path\":\"gno.land/r/livinggraph/model\"}]\nINFO:       \nTX HASH:    gLo3lspGLia25dthK09lEViqS6wwqAWDB9AwMcMG/ZU="
+        "receipt": "OK!\nGAS WANTED: 20000000\nGAS USED:   3245848\nHEIGHT:     17\nSTORAGE DELTA:  859 bytes\nSTORAGE FEE:    85900ugnot\nTOTAL TX COST:  285900ugnot\nEVENTS:     [{\"type\":\"ModelPublished\",\"attrs\":[{\"key\":\"model\",\"value\":\"rainfall-peak\"},{\"key\":\"dataset\",\"value\":\"rainfall\"},{\"key\":\"parent\",\"value\":\"rainfall-mean\"},{\"key\":\"algorithm\",\"value\":\"peak\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"},{\"bytes_delta\":859,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":85900},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"}]\nINFO:       \nTX HASH:    GPneW08xWbKGN9L+72GCCQuNva2LkFviMa1ekAM97SI="
       },
       {
         "label": "Record peak v2",
-        "receipt": "(3 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   3968730\nHEIGHT:     15\nSTORAGE DELTA:  618 bytes\nSTORAGE FEE:    61800ugnot\nTOTAL TX COST:  261800ugnot\nEVENTS:     [{\"type\":\"ExecutionRecorded\",\"attrs\":[{\"key\":\"run\",\"value\":\"3\"},{\"key\":\"model\",\"value\":\"rainfall-peak\"},{\"key\":\"version\",\"value\":\"2\"},{\"key\":\"milli\",\"value\":\"48000\"}],\"pkg_path\":\"gno.land/r/livinggraph/model\"},{\"bytes_delta\":618,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":61800},\"pkg_path\":\"gno.land/r/livinggraph/model\"}]\nINFO:       \nTX HASH:    TcuZbFp8nHaWCRuiQBERo50KraXp0zii8NZ+xyjAViE="
+        "receipt": "(3 int)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   4025275\nHEIGHT:     19\nSTORAGE DELTA:  647 bytes\nSTORAGE FEE:    64700ugnot\nTOTAL TX COST:  264700ugnot\nEVENTS:     [{\"type\":\"ExecutionRecorded\",\"attrs\":[{\"key\":\"run\",\"value\":\"3\"},{\"key\":\"model\",\"value\":\"rainfall-peak\"},{\"key\":\"version\",\"value\":\"2\"},{\"key\":\"milli\",\"value\":\"48000\"}],\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"},{\"bytes_delta\":647,\"fee_delta\":{\"denom\":\"ugnot\",\"amount\":64700},\"pkg_path\":\"gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model\"}]\nINFO:       \nTX HASH:    t8XhfyxZSQTmOTTRzTV88O0NkXkj9GdAm6hDLhERJxU="
       },
       {
         "label": "Reproduce baseline v1",
-        "receipt": "(20000 int64)\n(true bool)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   2757564\nHEIGHT:     17\nEVENTS:     []\nINFO:       \nTX HASH:    ZAKBv58L3mVvbB9GhkBzAcWDN/IJv7a4Afa4SnSPdz4="
+        "receipt": "(20000 int64)\n(true bool)\n\n\nOK!\nGAS WANTED: 20000000\nGAS USED:   2801480\nHEIGHT:     21\nEVENTS:     []\nINFO:       \nTX HASH:    WCctpmcUcHgZcHldydqPh1uAQe6kKpfkYoInMYHDEqg="
       }
     ],
     "graph": {
       "chain": "livinggraph-proof",
-      "height": 18,
+      "height": 22,
       "offset": 0,
+      "realms": {
+        "dataset": "gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/dataset",
+        "model": "gno.land/r/g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp/model"
+      },
       "datasets": [
         {
           "id": "rainfall",
-          "owner": "g12364s2y90ukn0etvr6ksnduvax74py5llv9yar",
+          "owner": "g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp",
           "latest": 2
         }
       ],
       "models": [
         {
           "id": "rainfall-mean",
-          "owner": "g1njrwauye9a3p4ucpkv8dlnwax75xdktyletvz2",
+          "owner": "g1dp45v4r3097ap7ek5h6vwdt9uu86vdywdesxrf",
           "dataset": "rainfall",
           "algorithm": "mean",
           "parent": null
         },
         {
           "id": "rainfall-peak",
-          "owner": "g12364s2y90ukn0etvr6ksnduvax74py5llv9yar",
+          "owner": "g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp",
           "dataset": "rainfall",
           "algorithm": "peak",
           "parent": "rainfall-mean"
@@ -73,23 +85,29 @@
           "model": "rainfall-peak",
           "version": 2,
           "milli": 48000,
-          "runner": "g12364s2y90ukn0etvr6ksnduvax74py5llv9yar"
+          "runner": "g1p0c65en05gr7tfjrkn679m6vmgt7ls7jc7ddgp"
         },
         {
           "id": 2,
           "model": "rainfall-mean",
           "version": 2,
           "milli": 36000,
-          "runner": "g1njrwauye9a3p4ucpkv8dlnwax75xdktyletvz2"
+          "runner": "g1dp45v4r3097ap7ek5h6vwdt9uu86vdywdesxrf"
         },
         {
           "id": 1,
           "model": "rainfall-mean",
           "version": 1,
           "milli": 20000,
-          "runner": "g1njrwauye9a3p4ucpkv8dlnwax75xdktyletvz2"
+          "runner": "g1dp45v4r3097ap7ek5h6vwdt9uu86vdywdesxrf"
         }
       ]
+    },
+    "replay": {
+      "id": 1,
+      "version": 1,
+      "milli": 20000,
+      "matches": true
     },
     "browser": {
       "browser": "Chromium",
@@ -97,7 +115,9 @@
       "checks": [
         "graph selection",
         "version inspector",
+        "Gno replay",
         "browser replay",
+        "wrong-chain link guard",
         "fork comparison",
         "list search",
         "mobile deep link",

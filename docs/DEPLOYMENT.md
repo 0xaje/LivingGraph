@@ -1,5 +1,7 @@
 # Deployment
 
+Mainnet competition release is covered by [the mainnet runbook](MAINNET.md).
+
 ## Local and shared environments
 
 Use a fresh gnodev for local testing. Write calls use the active gnokey keybase or a wallet connected to the intended chain. Test on Onyx with a funded dedicated wallet, a namespace the signer can publish to, and the tested toolchain. Check public RPC /status against onyx-1. See the [official getting started guide](https://docs.gno.land/builders/getting-started/), [network table](https://docs.gno.land/resources/gnoland-networks/) and [package policy](https://docs.gno.land/users/power-users/).

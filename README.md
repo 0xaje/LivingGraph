@@ -15,7 +15,7 @@ npm start
 
 Open the [browser explorer](http://127.0.0.1:4173) and the [local Gnoweb](http://127.0.0.1:8888). The explorer uses the dev network by default. See [.env.example](.env.example) for supported environment values and [the demo](docs/DEMO.md) for the real transaction sequence. Set variables in the shell or run Node with its --env-file option.
 
-The browser can inspect a bounded on-chain graph, read exact versions and independently recalculate recorded results. Writes use the realm actions in Gnoweb or gnokey. The browser shows an unavailable state if the configured realms cannot be queried.
+The browser can inspect a bounded on-chain graph, read exact versions and open exact run links and replay recorded results both in Gno and independently in the browser. Writes use the realm actions in Gnoweb or gnokey. The browser shows an unavailable state if the configured realms cannot be queried.
 
 ## Verify
 
@@ -25,12 +25,12 @@ npm test
 npm run check
 ```
 
-The Gno tests cover immutable versioning, input identifiers, cross-realm computation, fork lineage and historical reproduction. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md).
+The Gno tests cover immutable versioning, input identifiers, cross-realm computation, fork lineage and historical reproduction. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md) and the [mainnet runbook](docs/MAINNET.md).
 
 ## Run the signed integration proof
 
 Run `node scripts/local-proof.mjs` from the repository root with Gno tools on PATH
-or set GNO_BIN to their directory. It runs an isolated devnet, disposable signing
+or set GNO_BIN to their directory. It starts an empty isolated devnet, signs both package uploads, and verifies the app with disposable signing
 accounts and a web service on loopback. To include a Chromium browser test, run
 `npm ci` and set LIVINGGRAPH_BROWSER_EXECUTABLE to the browser executable. The
 optional LIVINGGRAPH_SCREENSHOT_DIR names an existing directory for captures.

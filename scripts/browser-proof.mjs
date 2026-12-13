@@ -15,7 +15,9 @@ export async function checkBrowser(explorer) {
     await desktop.goto(explorer);
     await desktop.getByRole('button', {name: 'Run 1', exact: true}).click();
     const inspector = desktop.getByRole('complementary', {name: 'Selected contribution'});
-    await inspector.getByRole('button', {name: 'Reproduce result'}).click();
+    await inspector.getByRole('button', {name: 'Replay in Gno'}).click();
+    await inspector.getByText('20.000 · Gno matched recorded run', {exact: true}).waitFor();
+    await inspector.getByRole('button', {name: 'Reproduce in browser'}).click();
     await inspector.getByText('20.000 · Matches recorded run', {exact: true}).waitFor();
     await inspector.getByRole('button', {name: 'rainfall', exact: true}).click();
     await inspector.getByRole('spinbutton', {name: 'Dataset version'}).fill('1');
@@ -35,7 +37,9 @@ export async function checkBrowser(explorer) {
 
     const mobile = await browser.newPage({viewport: {width: 360, height: 800}, isMobile: true, hasTouch: true});
     mobile.on('pageerror', error => errors.push(error.message));
-    await mobile.goto(explorer + '/?object=run:1');
+    await mobile.goto(explorer + '/?object=run:1&chain=gnoland-1');
+    await mobile.getByRole('heading', {name: 'Different deployment', exact: true}).waitFor();
+    await mobile.goto(explorer + '/?object=run:1&chain=livinggraph-proof');
     await mobile.getByRole('button', {name: 'Switch to dark theme'}).click();
     await mobile.getByRole('heading', {name: 'Run 1', exact: true}).waitFor();
     assert.equal(await mobile.locator('html').getAttribute('data-theme'), 'dark');
@@ -44,7 +48,7 @@ export async function checkBrowser(explorer) {
     if (outputs) await mobile.screenshot({path: path.join(outputs, 'LivingGraph mobile.png'), fullPage: true});
     assert.deepEqual(errors, []);
     return {browser: 'Chromium', version: browser.version(), checks: ['graph selection', 'version inspector',
-      'browser replay', 'fork comparison', 'list search', 'mobile deep link', 'dark theme', 'no horizontal overflow']};
+      'Gno replay', 'browser replay', 'wrong-chain link guard', 'fork comparison', 'list search', 'mobile deep link', 'dark theme', 'no horizontal overflow']};
   } finally {
     await browser.close();
   }

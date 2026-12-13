@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
-import {mkdtemp, realpath, rm} from 'node:fs/promises';
+import {mkdir, mkdtemp, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -11,10 +11,9 @@ const chain = 'livinggraph-proof';
 const rpc = 'http://127.0.0.1:26757';
 const gnoweb = 'http://127.0.0.1:8899';
 const explorer = 'http://127.0.0.1:4193';
-const datasetRealm = 'gno.land/r/livinggraph/dataset';
-const modelRealm = 'gno.land/r/livinggraph/model';
 const temp = await realpath(tmpdir());
 const home = await mkdtemp(path.join(temp, 'livinggraph-proof-'));
+const keys = path.join(home, 'keybase');
 const password = randomBytes(24).toString('hex');
 const children = [];
 
@@ -35,22 +34,22 @@ function key(args, input = '', reject = false) {
   return output;
 }
 
-function launch(command, args, env = process.env) {
-  const child = spawn(command, args, {env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
+function launch(command, args, env = process.env, cwd = process.cwd()) {
+  const child = spawn(command, args, {env, cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
   children.push(child);
   let log = '';
-  child.stdout.on('data', chunk => { log = (log + chunk).slice(-5000); });
-  child.stderr.on('data', chunk => { log = (log + chunk).slice(-5000); });
+  child.stdout.on('data', chunk => { log = (log + chunk).slice(-20000); });
+  child.stderr.on('data', chunk => { log = (log + chunk).slice(-20000); });
   child.on('error', error => { log += '\n' + error.message; });
   return {child, log: () => log};
 }
 
-async function until(url, service) {
+async function until(url, service, ready = async response => response.ok) {
   for (let i = 0; i < 75; i++) {
     if (service.child.exitCode !== null) throw new Error(service.log());
     try {
       const response = await fetch(url, {signal: AbortSignal.timeout(700)});
-      if (response.ok) return response;
+      if (await ready(response)) return response;
     } catch {
       // The HTTP listener is still starting.
     }
@@ -60,27 +59,53 @@ async function until(url, service) {
 }
 
 function call(realm, name, args, signer, reject = false) {
-  return key(['maketx', 'call', '-home', home, '-remote', rpc, '-chainid', chain,
+  return key(['maketx', 'call', '-home', keys, '-remote', rpc, '-chainid', chain,
     '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '20000000',
     '-pkgpath', realm, '-func', name, ...args.flatMap(value => ['-args', String(value)]), signer],
   password + '\n', reject);
 }
 
 try {
+  await mkdir(keys);
   for (const name of ['noor', 'sam']) {
-    key(['add', '-home', home, '-nobackup', '-insecure-password-stdin', name],
+    key(['add', '-home', keys, '-nobackup', '-insecure-password-stdin', name],
       password + '\n' + password + '\n');
   }
-  const node = launch(bin('gnodev'), ['local', '-home', home, '-chain-id', chain, '-no-watch', '-no-examples',
-    '-node-rpc-listener', '127.0.0.1:26757', '-web-listener', '127.0.0.1:8899',
-    './chain/dataset', './chain/model'], {...process.env, GNOHOME: home});
-  await until(gnoweb, node);
-  const status = await (await until(rpc + '/status', node)).json();
+  const signerLine = key(['list', '-home', keys]).split('\n').find(line => /\bnoor\b/.test(line));
+  const signer = signerLine?.match(/\bg1[023456789acdefghjklmnpqrstuvwxyz]{38}\b/)?.[0];
+  assert.ok(signer, 'The local deployer address was not found.');
+  const isolated = path.join(home, 'node-workspace');
+  await mkdir(isolated);
+  await writeFile(path.join(isolated, 'gnowork.toml'), '# No genesis application packages.\n');
+  const node = launch(bin('gnodev'), ['staging', '-v', '-log-format', 'console', '-home', keys, '-chain-id', chain,
+    '-no-watch', '-no-examples', '-node-rpc-listener', '127.0.0.1:26757', '-web-listener', '127.0.0.1:8899'],
+  {...process.env, GNOHOME: keys}, isolated);
+  const statusResponse = await until(rpc + '/status', node, async response => {
+    if (!response.ok) return false;
+    const status = await response.clone().json();
+    return Number(status.result?.sync_info?.latest_block_height) > 0;
+  });
+  const status = await statusResponse.json();
   assert.equal(status.result.node_info.network, chain);
+  const staging = path.join(home, 'staged-realms');
+  const result = spawnSync(process.execPath, ['scripts/stage-realms.mjs', signer, staging],
+    {encoding: 'utf8', timeout: 15000, windowsHide: true});
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  const [datasetPackage, modelPackage] = JSON.parse(result.stdout);
+  const {path: datasetRealm} = datasetPackage;
+  const {path: modelRealm} = modelPackage;
   const client = new GnoClient({rpc, chain, datasetRealm, modelRealm});
-  await client.graph().then(graph => assert.deepEqual(graph.datasets, [])).catch(error => { throw new Error(node.log(), {cause: error}); });
 
   const transactions = [];
+  for (const entry of [datasetPackage, modelPackage]) {
+    const before = await client.request('abci_query', {path: 'vm/qfile', data: Buffer.from(entry.path).toString('base64'), height: '0', prove: false});
+    assert.ok(before.response.ResponseBase.Error, node.log());
+    const receipt = key(['maketx', 'addpkg', '-home', keys, '-remote', rpc, '-chainid', chain,
+      '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '20000000',
+      '-pkgpath', entry.path, '-pkgdir', entry.directory, 'noor'], password + '\n');
+    transactions.push({label: 'Deploy ' + entry.path, receipt});
+  }
+  assert.deepEqual((await client.graph()).datasets, []);
   function record(label, realm, name, args, signer) {
     const receipt = call(realm, name, args, signer);
     transactions.push({label, receipt});
@@ -103,7 +128,8 @@ try {
   assert.match(transactions.at(-1).receipt, /20000[\s\S]*true/);
 
   const server = launch(process.execPath, ['app/server.mjs'], {...process.env,
-    PORT: '4193', LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_GNOWEB_URL: gnoweb});
+    PORT: '4193', LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_GNOWEB_URL: gnoweb,
+    LIVINGGRAPH_DATASET_REALM: datasetRealm, LIVINGGRAPH_MODEL_REALM: modelRealm});
   const shell = await until(explorer, server);
   assert.match(await shell.text(), /Follow the work/);
   const response = await fetch(explorer + '/api/graph');
@@ -113,16 +139,27 @@ try {
   assert.notEqual(graph.datasets[0].owner, graph.models[0].owner);
   assert.equal(graph.models[1].parent, 'rainfall-mean');
   assert.deepEqual(graph.runs.map(({version, milli}) => [version, milli]), [[2, 48000], [2, 36000], [1, 20000]]);
+  const object = await fetch(explorer + '/api/object?kind=run&id=1');
+  assert.equal(object.status, 200);
+  const entry = await object.json();
+  assert.equal(entry.item.version, 1);
+  assert.deepEqual(entry.related.map(({kind}) => kind), ['model', 'dataset']);
+  const replayResponse = await fetch(explorer + '/api/replay?id=1');
+  assert.equal(replayResponse.status, 200, await replayResponse.clone().text());
+  const replay = await replayResponse.json();
+  assert.deepEqual(replay, {id: 1, version: 1, milli: 20000, matches: true});
+  const missing = await fetch(explorer + '/api/object?kind=run&id=200');
+  assert.equal(missing.status, 404);
   const revision = await fetch(explorer + '/api/revision?id=rainfall&version=1&height=' + graph.height);
   assert.deepEqual(await revision.json(), {id: 'rainfall', version: 1, values: [12, 18, 30]});
   const invalid = await fetch(explorer + '/api/revision?version=1&height=' + graph.height);
   assert.equal(invalid.status, 400);
-  const native = await fetch(gnoweb + '/r/livinggraph/model');
+  const native = await fetch(gnoweb + modelRealm.slice(8));
   assert.equal(native.status, 200);
   assert.match(await native.text(), /LivingGraph models/);
   const browser = process.env.LIVINGGRAPH_BROWSER_EXECUTABLE ?
     await (await import('./browser-proof.mjs')).checkBrowser(explorer) : undefined;
-  console.log(JSON.stringify({chain, transactions, graph, browser, rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
+  console.log(JSON.stringify({chain, transactions, graph, replay, browser, rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
 } finally {
   for (const child of children) child.kill();
   if (path.dirname(home) === temp && path.basename(home).startsWith('livinggraph-proof-')) {
