@@ -1,0 +1,17 @@
+# Architecture
+
+## Implemented architecture
+
+The dataset realm stores append-only signed integer-series revisions scoped to an application dataset ID. Version zero means latest only at resolution time. Each published revision stores its canonical ordered values, count, sum and peak. The immediate user caller owns the ID. Concurrent transactions pass an expected revision and a stale writer fails. IDs are ASCII slugs and first claim is permanent in this release.
+
+The model realm statically imports the dataset realm. Model definitions store a caller, an immutable algorithm choice, a dataset ID, and an optional parent. Create checks the dataset exists. Forks inherit the dataset and have independent IDs and owners. A model record crosses explicitly into the dataset realm and receives four scalar values. The mean truncates toward zero in thousandths and peak is scaled to thousandths. Each run stores the model ID, resolved positive revision, output and runner. Gno reproduction resolves those same values. Creation and execution emit public events for indexing. Static structure allows models → datasets and child → prior parent; the current execution has one dataset edge and no dependency traversal.
+
+Gnoweb calls each realm's Render function. The v1 machine routes are read-only, paginate 20 rows, and expose tab-separated ASCII data with a version header. The browser uses a same-origin Node service and a small dependency-free Gno read client. Reads pin an ABCI height and validate network identity. The client renders real relationships from state and can independently recompute an already recorded result from its pinned values. The proxy has a configured upstream, fixed expressions and bounded read windows.
+
+## Mature protocol
+
+Use (chain ID, realm path, artifact ID, revision) as the base reference. Include canonical code provenance and interface version. Use domain-separated digests for canonical data, schema and input manifests. Attach units, decimal scales, licenses and source metadata. Keep large data content-addressed with retrieval and integrity policies independent of the chain. Use model semantic versions and immutable parent references. Include the whole resolved manifest in indexed evidence with run ID, transaction hash, signer, height and log index.
+
+A capability registry will index independently deployed implementations once real Gno deployment and dispatch choices are proven. Keep imports static or use explicitly supported typed interfaces. Never resolve a package from arbitrary user text. A graph resolver checks artifact identity and schema at every edge, tracks active and visited sets, rejects cycles, and bounds depth, fan-out and nodes. A production query API will provide cursor paging, height and chain context, conditional cache validators, search freshness, and structured errors. Indexer projections are rebuildable from chain events and can report lag.
+
+Local development uses isolated keys and separate chain state. Onyx is the shared verification environment. Production publication, RPC hosting and browser hosting follow separate configuration with a verified manifest. Protect upstream queries with rate limits and cache only appropriate public reads. Review namespace authority and external module risk before exposing write workflows. A later indexer release should verify delivery status and reconcile event records with canonical transactions.
