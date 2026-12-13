@@ -1,0 +1,12 @@
+{
+  "schema": "livinggraph/deployment/1",
+  "onyx": {
+    "chainId": "onyx-1",
+    "rpc": "https://rpc.onyx.testnets.gno.land:443",
+    "deployments": []
+  },
+  "mainnet": {
+    "chainId": "gnoland-1",
+    "deployments": []
+  }
+}

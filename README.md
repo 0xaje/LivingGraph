@@ -1,0 +1,36 @@
+# LivingGraph
+
+Follow a result to the independently owned datasets and methods that produced it. LivingGraph is an executable knowledge atlas built on Gno.land. See [the product specification](docs/PRODUCT.md), [the architecture](docs/ARCHITECTURE.md), and [current status](STATUS.md).
+
+## Run locally
+
+You need Node.js 22 or newer plus the pinned [Gno v1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) tools. The Gno source checkout supplies standard libraries when the binary is built from source. Set GNOROOT to that checkout in this configuration.
+
+From the repository root, run the Gno devnet and the web service in separate terminals.
+
+```sh
+gnodev local -no-watch ./chain/dataset ./chain/model
+npm start
+```
+
+Open the [browser explorer](http://127.0.0.1:4173) and the [local Gnoweb](http://127.0.0.1:8888). The explorer uses the dev network by default. See [.env.example](.env.example) for supported environment values and [the demo](docs/DEMO.md) for the real transaction sequence. Set variables in the shell or run Node with its --env-file option.
+
+The browser can inspect a bounded on-chain graph, read exact versions and independently recalculate recorded results. Writes use the realm actions in Gnoweb or gnokey. The browser shows an unavailable state if the configured realms cannot be queried.
+
+## Verify
+
+```sh
+gno test -v ./chain/dataset ./chain/model
+npm test
+npm run check
+```
+
+The Gno tests cover immutable versioning, input identifiers, cross-realm computation, fork lineage and historical reproduction. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md).
+
+## Run the signed integration proof
+
+Run `node scripts/local-proof.mjs` from the repository root with Gno tools on PATH
+or set GNO_BIN to their directory. It runs an isolated devnet, disposable signing
+accounts and a web service on loopback. To include a Chromium browser test, run
+`npm ci` and set LIVINGGRAPH_BROWSER_EXECUTABLE to the browser executable. The
+optional LIVINGGRAPH_SCREENSHOT_DIR names an existing directory for captures.

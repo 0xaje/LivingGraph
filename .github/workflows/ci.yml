@@ -1,0 +1,41 @@
+name: Verify LivingGraph
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: livinggraph
+      - uses: actions/checkout@v4
+        with:
+          repository: gnolang/gno
+          ref: v1.8.1
+          path: gno
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gno/go.mod
+          cache-dependency-path: gno/go.sum
+      - run: go build -o "$RUNNER_TEMP/" ./gnovm/cmd/gno ./gno.land/cmd/gnokey
+        working-directory: gno
+      - run: go build -o "$RUNNER_TEMP/gnodev" .
+        working-directory: gno/contribs/gnodev
+      - run: |
+          export GNOROOT="$GITHUB_WORKSPACE/gno"
+          export GNO_BIN="$RUNNER_TEMP"
+          "$RUNNER_TEMP/gno" test -v ./chain/dataset ./chain/model
+          npm test
+          npm run check
+          node scripts/local-proof.mjs
+        working-directory: livinggraph
