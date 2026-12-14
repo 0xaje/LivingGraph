@@ -84,3 +84,15 @@ func TestOlderRunRemainsAddressable(cur realm, t *testing.T) {
 		t.Fatal(replayed)
 	}
 }
+
+func TestDriftReportsTheLatestRevision(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	dataset.Publish(cross(cur), "drift-data", 0, "10,20")
+	Create(cross(cur), "drift-mean", "drift-data", "mean")
+	run := Record(cross(cur), "drift-mean", 0)
+	dataset.Publish(cross(cur), "drift-data", 1, "10,40")
+	want := "livinggraph/drift/1\n" + strconv.Itoa(run) + "\t1\t15000\t2\t25000\n"
+	if got := Render(cross(cur), "api-v1/run/"+strconv.Itoa(run)+"/drift"); got != want {
+		t.Fatal(got)
+	}
+}

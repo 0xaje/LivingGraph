@@ -7,20 +7,28 @@ import (
 )
 
 const (
-	Schema    = "integer-series/1"
-	maxSeries = 32
-	maxValue  = 1000000
-	pageSize  = 20
+	Schema        = "integer-series/1"
+	DecimalSchema = "decimal-series/2"
+	maxSeries     = 120
+	maxDecimals   = 3
+	maxValue      = 1000000
+	milli         = 1000
+	pageSize      = 20
 )
 
+// A revision keeps its canonical text and statistics. Sum and Peak are whole units and only exist for
+// integer revisions; SumMilli and PeakMilli cover every revision.
 type revision struct {
-	Values  string
-	Count   int64
-	Sum     int64
-	Peak    int64
-	Unit    string
-	Source  string
-	License string
+	Values    string
+	Count     int64
+	Sum       int64
+	Peak      int64
+	Unit      string
+	Source    string
+	License   string
+	Decimals  int
+	SumMilli  int64
+	PeakMilli int64
 }
 
 type record struct {
@@ -99,45 +107,144 @@ func publish(cur realm, id string, expected int, values, unit, source, license s
 }
 
 func parse(values string) revision {
-	if len(values) == 0 || len(values) > maxSeries*9 {
+	if len(values) == 0 || len(values) > maxSeries*13 {
 		panic("invalid dataset length")
 	}
 	parts := strings.Split(values, ",")
 	if len(parts) > maxSeries {
 		panic("too many observations")
 	}
-	item := revision{Count: int64(len(parts)), Peak: -maxValue}
+	item := revision{Count: int64(len(parts)), PeakMilli: -maxValue * milli}
 	for i, part := range parts {
-		value, err := strconv.ParseInt(part, 10, 64)
-		if err != nil || value < -maxValue || value > maxValue {
-			panic("invalid observation")
+		value, text, decimals := observation(part)
+		parts[i] = text
+		if decimals > item.Decimals {
+			item.Decimals = decimals
 		}
-		parts[i] = strconv.FormatInt(value, 10)
-		item.Sum += value
-		if value > item.Peak {
-			item.Peak = value
+		item.SumMilli += value
+		if value > item.PeakMilli {
+			item.PeakMilli = value
 		}
+	}
+	if item.Decimals == 0 {
+		item.Sum, item.Peak = item.SumMilli/milli, item.PeakMilli/milli
 	}
 	item.Values = strings.Join(parts, ",")
 	return item
 }
 
-// Resolve returns bounded scalar statistics by value. Version zero resolves latest.
+// observation parses one decimal with at most three places into milli-units and its canonical text:
+// no plus sign, no leading zeros, no trailing fractional zeros and no negative zero.
+func observation(part string) (int64, string, int) {
+	negative := strings.HasPrefix(part, "-")
+	digits := part
+	if negative || strings.HasPrefix(part, "+") {
+		digits = part[1:]
+	}
+	whole, fraction := digits, ""
+	if dot := strings.IndexByte(digits, '.'); dot >= 0 {
+		whole, fraction = digits[:dot], digits[dot+1:]
+		if len(fraction) == 0 || len(fraction) > maxDecimals {
+			panic("invalid observation")
+		}
+	}
+	if len(whole) == 0 || !numeric(whole) || !numeric(fraction) {
+		panic("invalid observation")
+	}
+	// Leading zeros were accepted by integer-series/1 and are kept out of the canonical text.
+	whole = strings.TrimLeft(whole, "0")
+	if whole == "" {
+		whole = "0"
+	}
+	if len(whole) > 7 {
+		panic("invalid observation")
+	}
+	units, _ := strconv.ParseInt(whole, 10, 64)
+	fraction = strings.TrimRight(fraction, "0")
+	thousandths := int64(0)
+	if len(fraction) > 0 {
+		padded := fraction + strings.Repeat("0", maxDecimals-len(fraction))
+		thousandths, _ = strconv.ParseInt(padded, 10, 64)
+	}
+	value := units*milli + thousandths
+	if value > maxValue*milli {
+		panic("invalid observation")
+	}
+	text := whole
+	if len(fraction) > 0 {
+		text += "." + fraction
+	}
+	if value == 0 {
+		return 0, "0", 0
+	}
+	if negative {
+		return -value, "-" + text, len(fraction)
+	}
+	return value, text, len(fraction)
+}
+
+func numeric(text string) bool {
+	for i := 0; i < len(text); i++ {
+		if text[i] < '0' || text[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func schemaOf(item revision) string {
+	if item.Decimals > 0 {
+		return DecimalSchema
+	}
+	return Schema
+}
+
+// Resolve returns bounded scalar statistics by value. Version zero resolves latest. Decimal revisions are
+// refused rather than truncated: they are read through Series.
 func Resolve(_ realm, id string, version int) (int, int64, int64, int64) {
-	resolved, item := lookup(id, version)
+	resolved, item := integerLookup(id, version)
 	return resolved, item.Count, item.Sum, item.Peak
+}
+
+// Series returns a fresh copy of the observations in milli-units, the typed unit and the schema.
+func Series(_ realm, id string, version int) (int, []int64, string, string) {
+	resolved, item := lookup(id, version)
+	parts := strings.Split(item.Values, ",")
+	values := make([]int64, len(parts))
+	for i, part := range parts {
+		values[i], _, _ = observation(part)
+	}
+	return resolved, values, typedUnit(id, item), schemaOf(item)
+}
+
+// Latest returns the newest revision number of a dataset.
+func Latest(id string) int {
+	resolved, _ := lookup(id, 0)
+	return resolved
+}
+
+func integerLookup(id string, version int) (int, revision) {
+	resolved, item := lookup(id, version)
+	if item.Decimals > 0 {
+		panic("decimal revision requires the compute realm")
+	}
+	return resolved, item
+}
+
+func typedUnit(id string, item revision) string {
+	if item.Unit == "" {
+		return "undocumented:" + id
+	}
+	if item.Unit != "1" {
+		return "unit:" + item.Unit
+	}
+	return item.Unit
 }
 
 // ResolveTyped returns documented units, or a dataset-scoped unit for legacy observations.
 func ResolveTyped(_ realm, id string, version int) (int, int64, int64, int64, string) {
-	resolved, item := lookup(id, version)
-	unit := item.Unit
-	if unit == "" {
-		unit = "undocumented:" + id
-	} else if unit != "1" {
-		unit = "unit:" + unit
-	}
-	return resolved, item.Count, item.Sum, item.Peak, unit
+	resolved, item := integerLookup(id, version)
+	return resolved, item.Count, item.Sum, item.Peak, typedUnit(id, item)
 }
 
 func lookup(id string, version int) (int, revision) {
@@ -164,8 +271,18 @@ func revisionRow(id, input string) string {
 	if err != nil || version < 0 {
 		panic("invalid version")
 	}
-	resolved, item := lookup(id, version)
+	resolved, item := integerLookup(id, version)
 	return "livinggraph/version/1\n" + id + "\t" + strconv.Itoa(resolved) + "\t" + item.Values + "\n"
+}
+
+// typedRevisionRow carries the schema, so it serves integer and decimal revisions alike.
+func typedRevisionRow(id, input string) string {
+	version, err := strconv.Atoi(input)
+	if err != nil || version < 0 {
+		panic("invalid version")
+	}
+	resolved, item := lookup(id, version)
+	return "livinggraph/version/2\n" + id + "\t" + strconv.Itoa(resolved) + "\t" + schemaOf(item) + "\t" + item.Values + "\n"
 }
 
 func Render(path string) string {
@@ -177,6 +294,9 @@ func Render(path string) string {
 		}
 		_, item := lookup(fields[2], version)
 		return "livinggraph/metadata/1\n" + fields[2] + "\t" + strconv.Itoa(version) + "\t" + item.Unit + "\t" + item.Source + "\t" + item.License + "\n"
+	}
+	if len(fields) == 5 && fields[0] == "api-v2" && fields[1] == "dataset" && Slug(fields[2]) && fields[3] == "revision" {
+		return typedRevisionRow(fields[2], fields[4])
 	}
 	if len(fields) == 4 && fields[0] == "api-v2" && fields[1] == "list" {
 		offset, offsetErr := strconv.Atoi(fields[2])
@@ -217,7 +337,7 @@ func Render(path string) string {
 	if len(fields) == 3 && fields[0] == "api-v1" && Slug(fields[1]) {
 		return revisionRow(fields[1], fields[2])
 	}
-	result := "# LivingGraph datasets\n\nAppend signed integer series with Publish in Actions. Revisions remain addressable by version.\n\n"
+	result := "# LivingGraph datasets\n\nAppend series of up to 120 observations, with up to three decimal places, with Publish in Actions. Revisions remain addressable by version.\n\n"
 	for i := 0; i < len(keys) && i < pageSize; i++ {
 		id := keys[i]
 		result += "- **" + id + "** · v" + strconv.Itoa(len(records[id].Versions)) + "\n"

@@ -36,7 +36,7 @@ jobs:
           export GNO_BIN="$RUNNER_TEMP"
           LIVINGGRAPH_BROWSER_EXECUTABLE="$(command -v google-chrome)"
           export LIVINGGRAPH_BROWSER_EXECUTABLE
-          "$RUNNER_TEMP/gno" test -v ./chain/dataset ./chain/model ./chain/compute
+          "$RUNNER_TEMP/gno" test -v ./chain/dataset ./chain/model ./chain/compute ./chain/contrib/iqr ./chain/contrib/report
           npm ci
           npm test
           npm run check

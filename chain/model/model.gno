@@ -165,6 +165,15 @@ func Render(cur realm, path string) string {
 				}
 				return "livinggraph/runs/1\n" + runRow(id)
 			}
+			if fields[3] == "drift" {
+				if err != nil || id < 1 || id > len(runs) {
+					return "livinggraph/drift/1\n"
+				}
+				run := runs[id-1]
+				latest, value := compute(cur, getModel(run.Model), 0)
+				return "livinggraph/drift/1\n" + strconv.Itoa(id) + "\t" + strconv.Itoa(run.Version) + "\t" + strconv.FormatInt(run.Value, 10) +
+					"\t" + strconv.Itoa(latest) + "\t" + strconv.FormatInt(value, 10) + "\n"
+			}
 			if fields[3] == "replay" {
 				if err != nil || id < 1 || id > len(runs) {
 					return "livinggraph/replay/1\n"
