@@ -3,7 +3,51 @@
   "onyx": {
     "chainId": "onyx-1",
     "rpc": "https://rpc.onyx.testnets.gno.land:443",
-    "deployments": []
+    "deployments": [
+      {
+        "path": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/dataset",
+        "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+        "sourceCommit": "2aa73aa",
+        "date": "2026-12-14",
+        "addpkgHash": "B646B4F4539EBE3FB9D645AD09757B71534AF5FC70017560B1C4B2414888BC50",
+        "addpkgHashBase64": "tka09FOevj+51kWtCXV7cVNK9fxwAXVgscSyQUiIvFA=",
+        "confirmedHeight": 1852586,
+        "gasUsed": 11350115,
+        "sourceSha256": "569055f8229c6e9cc404e1f279b94242062a6656dd115c94282437157a36ae6d",
+        "result": "success"
+      },
+      {
+        "path": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+        "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+        "sourceCommit": "2aa73aa",
+        "date": "2026-12-14",
+        "addpkgHash": "158CA05D98C9366F799B82ED1C8C4D7005C517703E28D5B87D5EAC5BD4A7C424",
+        "addpkgHashBase64": "FYygXZjJNm95m4LtHIxNcAXFF3A+KNW4fV6sW9SnxCQ=",
+        "confirmedHeight": 1852629,
+        "gasUsed": 10279604,
+        "sourceSha256": "a01824f1fb7d2522e3bba805d0221f3e980fff728915399cf4cf0b8e6e04acda",
+        "result": "success"
+      },
+      {
+        "path": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/compute",
+        "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+        "sourceCommit": "2aa73aa",
+        "date": "2026-12-14",
+        "addpkgHash": "98C073CEAD68FB8184B9114A2C4A51E800C27FCC49F8E68BC19F2AB514355226",
+        "addpkgHashBase64": "mMBzzq1o+4GEuRFKLEpR6ADCf8xJ+OaLwZ8qtRQ1UiY=",
+        "confirmedHeight": 1852646,
+        "gasUsed": 11937312,
+        "sourceSha256": "2094aad11db7460a168e4f6a6a20a5c05625ab788f4a078263410b6c354c0ed5",
+        "result": "success"
+      }
+    ],
+    "gnoweb": "https://onyx.testnets.gno.land",
+    "verification": {
+      "command": "node --env-file=<onyx env> scripts/check-hosting.mjs --staged <stage dir>",
+      "observedHeight": 1852656,
+      "stagedSourceVerified": true,
+      "callable": true
+    }
   },
   "mainnet": {
     "chainId": "gnoland-1",
