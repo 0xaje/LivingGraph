@@ -1,0 +1,29 @@
+// Featured stories per network. The home hero and "Try it" read these exact runs live.
+// A missing run on the configured network shows an honest empty slot, never a hard-coded number.
+export interface FeaturedCase {
+  dataset: string;
+  /** Revisions the story compares, oldest first. */
+  revisions: [number, number];
+  baseline: string;
+  fork: string;
+  /** Recorded runs keyed `${revision}:${method}`. A combination missing here is shown as a browser preview. */
+  runs: Record<string, number>;
+  /** The run on the front Result Record. */
+  hero: number;
+  /** A composed method that demonstrates the compute realm, when one exists. */
+  composed?: {method: string; run: number};
+}
+
+export const cases: Record<string, FeaturedCase> = {
+  // Seeded by scripts/local-proof.mjs on a local gnodev chain.
+  dev: {
+    dataset: 'rainfall', revisions: [1, 2], baseline: 'rainfall-mean', fork: 'rainfall-peak',
+    runs: {'1:rainfall-mean': 1, '2:rainfall-mean': 2, '2:rainfall-peak': 3}, hero: 1,
+    composed: {method: 'change-in-mean', run: 1},
+  },
+  // gnoland-1: filled in after the owner-approved mainnet deployment. Until then, home shows its empty state.
+};
+
+export function caseFor(chain: string | null | undefined): FeaturedCase | null {
+  return chain ? cases[chain] ?? null : null;
+}
