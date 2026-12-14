@@ -16,6 +16,8 @@ const client = new GnoClient({
   datasetRealm, modelRealm, computeRealm,
   rpc: process.env.LIVINGGRAPH_RPC_URL ?? 'http://127.0.0.1:26657',
   chain: process.env.LIVINGGRAPH_CHAIN_ID ?? 'dev',
+  maxConcurrent: process.env.LIVINGGRAPH_RPC_CONCURRENCY,
+  blockMaxBytes: process.env.LIVINGGRAPH_RPC_BLOCK_MAX_BYTES,
 });
 const indexFile = process.env.LIVINGGRAPH_INDEX_DB;
 const indexStart = process.env.LIVINGGRAPH_INDEX_START_HEIGHT;
@@ -57,7 +59,7 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-const server = createServer(async (req, res) => {
+const server = createServer({headersTimeout: 10000, requestTimeout: 15000, connectionsCheckingInterval: 1000}, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');

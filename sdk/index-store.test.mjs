@@ -17,13 +17,15 @@ test('resumes a durable checkpoint and holds it across RPC outage or reset', asy
       if (offline) throw new Error('RPC offline');
       return head;
     },
-    async request(method, {height: input}) {
-      assert.equal(method, 'block');
-      const height = Number(input);
-      return {block_meta: {block_id: {hash: hash(height + (reset ? 10 : 0))}}, block: {
-        header: {chain_id: 'dev', height, time: '2026-12-14T00:00:00Z', num_txs: 0,
-          last_block_id: {hash: height === 1 ? null : hash(height - 1)}}, data: {txs: []},
-      }};
+    async request(method, params) {
+      assert.equal(method, 'blockchain', 'empty blocks only need committed metadata');
+      const min = Number(params.minHeight);
+      const max = Number(params.maxHeight);
+      return {block_metas: Array.from({length:max - min + 1}, (_, i) => {
+        const height = max - i;
+        return {header: {chain_id:'dev', height, time:'2026-12-14T00:00:00Z', num_txs:0,
+          last_block_id: {hash:height === 1 ? null : hash(height - 1)}}, block_id:{hash:hash(height + (reset ? 10 : 0))}};
+      })};
     }};
   let store;
   try {
@@ -52,5 +54,17 @@ test('resumes a durable checkpoint and holds it across RPC outage or reset', asy
     await store?.close();
     for (const name of await readdir(directory)) await unlink(path.join(directory, name));
     await rmdir(directory);
+  }
+});
+
+test('reports waiting when the deployment start is above the RPC head', async () => {
+  const store = openIndex(':memory:', {chain:'dev', datasetRealm:'gno.land/r/test/dataset', modelRealm:'gno.land/r/test/model',
+    status: async () => 9}, 10);
+  try {
+    const state = await store.sync();
+    assert.equal(state.state, 'waiting-for-start');
+    assert.equal(state.indexedBlockTime, null);
+  } finally {
+    await store.close();
   }
 });

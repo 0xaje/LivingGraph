@@ -5,6 +5,11 @@ const PAGE_SIZE = 20;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const ADDRESS = /^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/;
 const REALM = /^gno\.land\/r\/[a-z0-9_/]+$/;
+const RPC_ID = 1;
+const SMALL_RPC_BYTES = 256 * 1024;
+const RECEIPT_RPC_BYTES = 2 * 1024 * 1024;
+const DEFAULT_BLOCK_RPC_BYTES = 16 * 1024 * 1024;
+const SHARED_RPC_READS = new Set(['status', 'abci_query', 'tx', 'block', 'block_results', 'blockchain']);
 
 export function datasetID(input) {
   if (typeof input !== 'string' || !SLUG.test(input)) throw new Error('Invalid dataset identifier.');
@@ -66,8 +71,38 @@ class RPCError extends Error {
   }
 }
 
+async function boundedJSON(response, maximum) {
+  if (Number(response.headers.get('content-length')) > maximum) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error('Gno RPC response exceeds its byte limit.');
+  }
+  if (!response.body) throw new Error('Gno RPC response body is missing.');
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maximum) {
+        await reader.cancel().catch(() => {});
+        throw new Error('Gno RPC response exceeds its byte limit.');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(Buffer.concat(chunks, size)));
+}
+
 export class GnoClient {
-  constructor({rpc, chain, datasetRealm, modelRealm, computeRealm, fetcher = fetch}) {
+  #active = 0;
+  #reads = new Map();
+
+  constructor({rpc, chain, datasetRealm, modelRealm, computeRealm, fetcher = fetch, maxConcurrent = 48,
+    blockMaxBytes = DEFAULT_BLOCK_RPC_BYTES}) {
     this.rpc = new URL(rpc);
     if (!['http:', 'https:'].includes(this.rpc.protocol) || this.rpc.username || this.rpc.password ||
         !chain || !REALM.test(datasetRealm) || !REALM.test(modelRealm) || (computeRealm && !REALM.test(computeRealm)) ||
@@ -79,21 +114,52 @@ export class GnoClient {
     this.modelRealm = modelRealm;
     this.computeRealm = computeRealm;
     this.fetcher = fetcher;
+    this.maxConcurrent = integer(maxConcurrent, 1, 256);
+    this.blockMaxBytes = integer(blockMaxBytes, SMALL_RPC_BYTES, 192 * 1024 * 1024);
   }
 
   async request(method, params = {}) {
-    const response = await this.fetcher(this.rpc, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params}),
-      signal: AbortSignal.timeout(6000),
-      redirect: 'error',
-    });
-    if (!response.ok) throw new Error('Gno RPC returned HTTP ' + response.status + '.');
-    const payload = await response.json();
-    if (payload.error) throw new RPCError(payload.error);
-    if (!payload.result) throw new Error('Gno RPC returned no result.');
-    return payload.result;
+    const body = JSON.stringify({jsonrpc: '2.0', id: RPC_ID, method, params});
+    if (!SHARED_RPC_READS.has(method)) return this.#send(method, body);
+    const active = this.#reads.get(body);
+    if (active) return active;
+    const request = this.#send(method, body);
+    this.#reads.set(body, request);
+    try {
+      return await request;
+    } finally {
+      this.#reads.delete(body);
+    }
+  }
+
+  async #send(method, body) {
+    if (this.#active >= this.maxConcurrent) throw new Error('Gno RPC read concurrency is exhausted.');
+    this.#active++;
+    try {
+      const response = await this.fetcher(this.rpc, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body,
+        signal: AbortSignal.timeout(6000),
+        redirect: 'error',
+      });
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error('Gno RPC returned HTTP ' + response.status + '.');
+      }
+      const limit = method === 'block' || method === 'block_results' ? this.blockMaxBytes :
+        method === 'tx' ? RECEIPT_RPC_BYTES : SMALL_RPC_BYTES;
+      const payload = await boundedJSON(response, limit);
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+          (Object.hasOwn(payload, 'id') && payload.id !== RPC_ID && payload.id !== String(RPC_ID))) {
+        throw new Error('Gno RPC returned an unexpected response envelope.');
+      }
+      if (payload.error) throw new RPCError(payload.error);
+      if (!payload.result || typeof payload.result !== 'object') throw new Error('Gno RPC returned no result.');
+      return payload.result;
+    } finally {
+      this.#active--;
+    }
   }
 
   async status() {

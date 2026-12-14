@@ -6,15 +6,26 @@ import {transactionID} from './transaction-id.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
+function blockIdentity(client, height, header, blockHash) {
+  if (header?.chain_id !== client.chain || integer(header.height, 1) !== height ||
+      typeof header.time !== 'string' || !Number.isFinite(Date.parse(header.time))) throw new Error('Unexpected RPC block identity.');
+  const hash = transactionID(blockHash).hex;
+  const previous = header.last_block_id?.hash ? transactionID(header.last_block_id.hash).hex : null;
+  return {height, hash, previous, time: header.time, count: integer(header.num_txs ?? 0, 0)};
+}
+
+export async function committedHeaders(client, start, end) {
+  const {block_metas: metas} = await client.request('blockchain', {minHeight: String(start), maxHeight: String(end)});
+  if (!Array.isArray(metas) || metas.length !== end - start + 1) throw new Error('Incomplete RPC block headers.');
+  return metas.map((meta, offset) => blockIdentity(client, end - offset, meta?.header, meta?.block_id?.hash)).reverse();
+}
+
 export async function committedBlock(client, height) {
   const params = {height: String(height)};
   const {block, block_meta: metadata} = await client.request('block', params);
-  const header = block?.header;
-  if (header?.chain_id !== client.chain || integer(header.height, 1) !== height) throw new Error('Unexpected RPC block identity.');
-  const hash = transactionID(metadata?.block_id?.hash).hex;
-  const previous = header.last_block_id?.hash ? transactionID(header.last_block_id.hash).hex : null;
+  const identity = blockIdentity(client, height, block?.header, metadata?.block_id?.hash);
   const txs = block.data?.txs ?? [];
-  if (!Array.isArray(txs) || integer(header.num_txs ?? 0, 0) !== txs.length) throw new Error('Incomplete RPC block.');
+  if (!Array.isArray(txs) || identity.count !== txs.length) throw new Error('Incomplete RPC block.');
   const receipts = [];
   if (txs.length) {
     const result = await client.request('block_results', params);
@@ -35,7 +46,7 @@ export async function committedBlock(client, height) {
       if (receipt.events.length) receipts.push({receipt, tx});
     }
   }
-  return {height, hash, previous, time: header.time, receipts};
+  return {...identity, receipts};
 }
 
 async function sourceDigest(client, realm, file) {

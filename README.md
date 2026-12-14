@@ -37,6 +37,8 @@ optional LIVINGGRAPH_SCREENSHOT_DIR names an existing directory for captures.
 If the default proof ports are in use, choose three unused loopback ports with
 `LIVINGGRAPH_PROOF_RPC_PORT`, `LIVINGGRAPH_PROOF_GNOWEB_PORT`, and `LIVINGGRAPH_PROOF_APP_PORT`.
 
+Set `LIVINGGRAPH_BACKEND_LOAD=1` before the local proof command to run the loopback load profiles and the 100,000-event synthetic index benchmark. Optionally set `LIVINGGRAPH_LOAD_REPORT` to a local path for the timing JSON. The harness uses only the disposable Gno service and local synthetic data. The resulting timings do not cover a hosted RPC, public internet traffic, or production hardware.
+
 ## Read collection pages and immutable revisions
 
 Start with `GET /api/collection?kind=run`. The other kinds are `dataset` and `model`. The response includes `chain`, `realm`, `observedHeight`, `ceiling`, `items`, and `nextOffset`. Each page has at most 20 items. When `nextOffset` is present, pass it as `offset` along with the original `ceiling`, for example `/api/collection?kind=run&offset=20&ceiling=123`. The ceiling fixes collection membership and run ordering across appends. `observedHeight` is the node height seen before the read. Dataset rows can show a newer `latest` revision on later requests.

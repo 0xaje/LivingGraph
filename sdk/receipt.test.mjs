@@ -56,3 +56,13 @@ test('distinguishes exact not-found from chain mismatch and other RPC errors', a
   chain = 'foreign';
   await assert.rejects(client.transaction(key.hex), /does not match/);
 });
+
+test('requires complete unambiguous LivingGraph event fields and canonical receipt encoding', () => {
+  const parse = (attrs, attributes = {}) => receiptFromRPC({...data, ...attributes,
+    tx_result: {ResponseBase:{Error:null, Events:[{...run, attrs}]}}}, key, 'dev', {dataset, model});
+  assert.throws(() => parse(run.attrs.slice(0, -1)), /incomplete/);
+  assert.throws(() => parse([...run.attrs, run.attrs[0]]), /invalid/);
+  assert.throws(() => parse(run.attrs, {height:'4e1'}), /incomplete/);
+  assert.throws(() => parse(run.attrs, {tx:data.tx + '\n'}), /different transaction/);
+  assert.equal(parse([...run.attrs,{key:'optional-field',value:'future'}]).events.length, 1);
+});

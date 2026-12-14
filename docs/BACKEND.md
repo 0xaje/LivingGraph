@@ -21,7 +21,9 @@ For a full backend deploy, set `LIVINGGRAPH_INDEX_START_HEIGHT` to the block of 
 | `/api/compute?kind=method&id=change-in-mean` | A method definition, dependencies, pinned dataset, protocol and work budget. `kind=methods&offset=0` lists up to 20 append-ordered definitions. `kind=run&id=1` reads a composed run and `kind=replay&id=1` recomputes it in Gno. |
 | `/api/transaction?hash=…` | Exact receipt lookup. A matching previously indexed receipt can be served when the RPC is unavailable. The response labels this as `saved-index`. |
 
-Discovery may lag production writes. A proof already indexed remains readable during an outage. A missing entry during catch-up is not proof of absence. HTTP concurrency defaults to 32 in-flight reads per process, configurable with `LIVINGGRAPH_READ_CONCURRENCY`. Configure per-client limits at the edge and measure traffic and RPC saturation on production infrastructure.
+Discovery may lag production writes. A proof already indexed remains readable during an outage. A missing entry during catch-up is not proof of absence. Before the configured start height exists, index status is `waiting-for-start` and readiness stays unavailable.
+
+HTTP concurrency defaults to 32 in-flight reads per process, configurable with `LIVINGGRAPH_READ_CONCURRENCY`. The shared RPC client admits at most 48 outstanding requests by default, configurable with `LIVINGGRAPH_RPC_CONCURRENCY`. Identical RPC reads share an outstanding request. Completed results are not cached by this mechanism. RPC read deadlines are six seconds. The decoded response caps are 256 KiB for small queries, 2 MiB for a receipt, and 16 MiB for full blocks and their results. Set `LIVINGGRAPH_RPC_BLOCK_MAX_BYTES` when a validated target chain requires larger blocks. If the limit is hit, the index holds its checkpoint instead of skipping a block. Empty blocks use batched metadata rather than full block bodies. Configure per-client limits at the edge and measure traffic and RPC saturation on production infrastructure.
 
 ## Publish and reproduce a composed method
 

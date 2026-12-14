@@ -6,6 +6,8 @@ LivingGraph opens with a live execution trail from the configured Gno chain. Vis
 
 The backend supports immutable revision documentation, unit checks for contributor-defined composition, durable realm-scoped discovery, dataset manifests, portable proof, and saved receipt lookup during outages. A three-realm signed rehearsal verified code identity, original replay, composed replay, dependency and unit rejection, and index recovery. [Backend API and operator guide](docs/BACKEND.md)
 
+The backend passed loopback load and defensive checks, including discovery over a synthetic 100,000-event index, overload recovery, response-size limits, and strict receipt validation. [Measured local results](evidence/README.md)
+
 ## Release gates
 
 1. Mainnet is the judging target. The public RPC reported gnoland-1 and verified a pre-existing mainnet receipt in a read-only check. Deployment and the real Adena popup rehearsal await the funded deployer, second demo account and namespace. See [the mainnet runbook](docs/MAINNET.md).

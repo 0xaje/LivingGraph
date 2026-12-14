@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Bounded RPC response bytes and concurrent reads, shared identical in-flight RPC requests, made committed receipt parsing fail closed on malformed LivingGraph events, and batched index block metadata reads.
+- Optimized sparse discovery prefixes on the persistent index while preserving pagination and deduplication.
+- Added a repeatable loopback backend load suite, including discovery over a synthetic 100,000-event index.
 - Added bounded, contributor-defined methods with immutable dataset pins, composition, forks and replay in a separate compute realm.
 - Added immutable revision documentation and backend unit checks for compatible arithmetic across contributed methods.
 - Added durable event discovery, dataset manifests, downloadable run evidence, offline verification, and saved receipt lookup during RPC outages.

@@ -25,6 +25,8 @@ const home = await mkdtemp(path.join(temp, 'livinggraph-proof-'));
 const keys = path.join(home, 'keybase');
 const password = randomBytes(24).toString('hex');
 const children = [];
+const diagnostics = [];
+let stage = 'start isolated chain';
 
 function bin(name) {
   if (!process.env.GNO_BIN) return name;
@@ -51,6 +53,7 @@ function launch(command, args, env = process.env, cwd = process.cwd()) {
   child.stdout.on('data', chunk => { log = (log + chunk).slice(-20000); });
   child.stderr.on('data', chunk => { log = (log + chunk).slice(-20000); });
   child.on('error', error => { log += '\n' + error.message; });
+  diagnostics.push([path.basename(command), () => log]);
   return {child, log: () => log};
 }
 
@@ -117,6 +120,7 @@ try {
   const client = new GnoClient({rpc, chain, datasetRealm, modelRealm, computeRealm});
 
   const transactions = [];
+  stage = 'deploy and exercise signed realm calls';
   const beforeDeploy = await inspectDeployment(client, {staged: staging});
   assert.ok(!beforeDeploy.verified && beforeDeploy.realms.every(realm => !realm.sourceReadable && !realm.callable));
   for (const entry of [datasetPackage, modelPackage, computePackage]) {
@@ -168,6 +172,7 @@ try {
   assert.match(await call(computeRealm, 'Publish', ['mixed-unit', 'temperature-c', 1, 'mean,@typed-mean,+'], 'sam', true), /incompatible compute units/);
 
   const indexFile = path.join(home, 'evidence.sqlite');
+  stage = 'verify read service and native Gnoweb';
   const server = launch(process.execPath, ['app/server.mjs'], {...process.env,
     HOST: '127.0.0.1', PORT: String(appPort), LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_GNOWEB_URL: gnoweb,
     LIVINGGRAPH_DATASET_REALM: datasetRealm, LIVINGGRAPH_MODEL_REALM: modelRealm, LIVINGGRAPH_COMPUTE_REALM: computeRealm,
@@ -219,6 +224,7 @@ try {
   assert.ok(confirmed.height > 0);
   assert.ok(confirmed.events.some(event => event.type === 'ExecutionRecorded' && event.run === '1' &&
     event.realm === modelRealm && event.version === '1'));
+  stage = 'verify indexed search and portable proof';
   const indexReady = await until(explorer + '/api/index/status', server, async response => (await response.clone().json()).state === 'current');
   const indexStatus = await indexReady.json();
   assert.equal(indexStatus.startHeight, 3);
@@ -226,6 +232,8 @@ try {
   assert.deepEqual(discovered.items.map(item => item.id), ['3', '2']);
   const earlier = await fetch(explorer + `/api/discovery?kind=run&q=rainfall&limit=2&before=${discovered.nextBefore}`).then(response => response.json());
   assert.equal(earlier.items[0].hash, baselineHash);
+  const contributor = await fetch(explorer + `/api/discovery?kind=run&q=rainfall&owner=${samSigner}`).then(response => response.json());
+  assert.deepEqual(contributor.items.map(item => item.id), ['2', '1']);
   const proofResponse = await fetch(explorer + '/api/run-proof?id=1&download=1');
   assert.equal(proofResponse.status, 200, await proofResponse.clone().text());
   assert.match(proofResponse.headers.get('content-disposition'), /livinggraph-run-1\.json/);
@@ -250,6 +258,14 @@ try {
   const tampered = structuredClone(computeProof);
   tampered.inputs[0].values[0]++;
   assert.throws(() => verifyProof(tampered), /digest/);
+  let load;
+  if (process.env.LIVINGGRAPH_BACKEND_LOAD === '1') {
+    stage = 'measure HTTP and persistent-index load';
+    const {loadBackend, loadIndexCorpus} = await import('./backend-load.mjs');
+    load = {http: await loadBackend(explorer, baselineHash), index: await loadIndexCorpus(path.join(home, 'load.sqlite'))};
+    if (process.env.LIVINGGRAPH_LOAD_REPORT) await writeFile(process.env.LIVINGGRAPH_LOAD_REPORT, JSON.stringify(load, null, 2));
+  }
+  stage = 'verify remaining receipt states and optional browser integration';
   const absent = await lookup('00'.repeat(32));
   assert.deepEqual(await absent.json(), {chain, hash: '00'.repeat(32), status: 'not-found'});
   assert.equal((await lookup('wrong')).status, 400);
@@ -281,6 +297,7 @@ try {
     await (await import('./browser-proof.mjs')).checkBrowser(explorer, wallet) : undefined;
   await record('Publish dataset named list', datasetRealm, 'Publish', ['list', 0, '4,5,6'], 'noor');
   assert.deepEqual(await client.revision('list', 1, await client.status()), {id: 'list', version: 1, values: [4, 5, 6]});
+  stage = 'verify proof and receipt during RPC outage';
   node.child.kill();
   await until(explorer + '/api/index/status', server, async response => (await response.clone().json()).state === 'degraded');
   assert.deepEqual(await fetch(explorer + '/api/run-proof?id=1').then(response => response.json()), portable);
@@ -295,9 +312,14 @@ try {
   }
   console.log(JSON.stringify({chain, transactions, graph, replay, tracking: {confirmed, failure}, browser,
     deploymentCheck: deployed, stablePage: {ceiling: page.ceiling, runs: page.items.map(item => item.id)},
-    indexProof: {indexedThrough: indexStatus.indexedThrough, run: portable.run.id, receipt: portable.transaction.hash,
+    load, indexProof: {indexedThrough: indexStatus.indexedThrough, run: portable.run.id, receipt: portable.transaction.hash,
       computeMilli: computeProof.run.milli, servedDuringOutage: true, reopened: true},
     rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
+} catch (error) {
+  console.error('Local proof stage:', stage);
+  for (const [name, log] of diagnostics) console.error(name + ':\n' + log().split('\n')
+    .filter(line => line.length < 420).slice(-12).join('\n'));
+  throw error;
 } finally {
   for (const child of children) child.kill();
   if (path.dirname(home) === temp && path.basename(home).startsWith('livinggraph-proof-')) {
