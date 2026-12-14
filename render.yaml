@@ -30,14 +30,14 @@ services:
       - key: LIVINGGRAPH_CHAIN_ID
         value: onyx-1
       - key: LIVINGGRAPH_DATASET_REALM
-        value: gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/dataset
+        value: gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/dataset
       - key: LIVINGGRAPH_MODEL_REALM
-        value: gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model
+        value: gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/model
       - key: LIVINGGRAPH_COMPUTE_REALM
-        value: gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/compute
+        value: gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute
       - key: LIVINGGRAPH_GNOWEB_URL
         value: https://onyx.testnets.gno.land
       - key: LIVINGGRAPH_INDEX_START_HEIGHT
-        value: "1852586"
+        value: "1857227"
       - key: LIVINGGRAPH_METRICS_TOKEN
         generateValue: true
