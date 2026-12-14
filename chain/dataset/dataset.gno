@@ -14,10 +14,13 @@ const (
 )
 
 type revision struct {
-	Values string
-	Count  int64
-	Sum    int64
-	Peak   int64
+	Values  string
+	Count   int64
+	Sum     int64
+	Peak    int64
+	Unit    string
+	Source  string
+	License string
 }
 
 type record struct {
@@ -44,6 +47,32 @@ func Slug(id string) bool {
 
 // Publish appends one revision. expected is the last known version (zero to create).
 func Publish(cur realm, id string, expected int, values string) int {
+	return publish(cur, id, expected, values, "", "", "")
+}
+
+// PublishDocumented sets immutable provenance and a case-sensitive unit on this revision.
+func PublishDocumented(cur realm, id string, expected int, values, unit, source, license string) int {
+	if !label(unit, 24) || !label(license, 64) || !label(source, 240) ||
+		!(strings.HasPrefix(source, "https://") || strings.HasPrefix(source, "ipfs://") || strings.HasPrefix(source, "doi:")) ||
+		source == "https://" || source == "ipfs://" || source == "doi:" {
+		panic("invalid revision documentation")
+	}
+	return publish(cur, id, expected, values, unit, source, license)
+}
+
+func label(value string, limit int) bool {
+	if len(value) < 1 || len(value) > limit {
+		return false
+	}
+	for i := 0; i < len(value); i++ {
+		if value[i] < 33 || value[i] > 126 {
+			return false
+		}
+	}
+	return true
+}
+
+func publish(cur realm, id string, expected int, values, unit, source, license string) int {
 	caller := cur.Previous()
 	if !caller.IsUser() || !Slug(id) {
 		panic("publish requires a user and a valid dataset ID")
@@ -57,6 +86,7 @@ func Publish(cur realm, id string, expected int, values string) int {
 		panic("publisher or expected version does not match")
 	}
 	item := parse(values)
+	item.Unit, item.Source, item.License = unit, source, license
 	if entry == nil {
 		entry = &record{Owner: caller.Address()}
 		records[id] = entry
@@ -98,6 +128,18 @@ func Resolve(_ realm, id string, version int) (int, int64, int64, int64) {
 	return resolved, item.Count, item.Sum, item.Peak
 }
 
+// ResolveTyped returns documented units, or a dataset-scoped unit for legacy observations.
+func ResolveTyped(_ realm, id string, version int) (int, int64, int64, int64, string) {
+	resolved, item := lookup(id, version)
+	unit := item.Unit
+	if unit == "" {
+		unit = "undocumented:" + id
+	} else if unit != "1" {
+		unit = "unit:" + unit
+	}
+	return resolved, item.Count, item.Sum, item.Peak, unit
+}
+
 func lookup(id string, version int) (int, revision) {
 	entry := records[id]
 	if entry == nil {
@@ -128,6 +170,14 @@ func revisionRow(id, input string) string {
 
 func Render(path string) string {
 	fields := strings.Split(path, "/")
+	if len(fields) == 5 && fields[0] == "api-v1" && fields[1] == "dataset" && Slug(fields[2]) && fields[3] == "metadata" {
+		version, err := strconv.Atoi(fields[4])
+		if err != nil || version < 1 {
+			panic("invalid metadata revision")
+		}
+		_, item := lookup(fields[2], version)
+		return "livinggraph/metadata/1\n" + fields[2] + "\t" + strconv.Itoa(version) + "\t" + item.Unit + "\t" + item.Source + "\t" + item.License + "\n"
+	}
 	if len(fields) == 4 && fields[0] == "api-v2" && fields[1] == "list" {
 		offset, offsetErr := strconv.Atoi(fields[2])
 		ceiling, ceilingErr := strconv.Atoi(fields[3])

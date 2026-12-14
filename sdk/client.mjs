@@ -67,15 +67,17 @@ class RPCError extends Error {
 }
 
 export class GnoClient {
-  constructor({rpc, chain, datasetRealm, modelRealm, fetcher = fetch}) {
+  constructor({rpc, chain, datasetRealm, modelRealm, computeRealm, fetcher = fetch}) {
     this.rpc = new URL(rpc);
     if (!['http:', 'https:'].includes(this.rpc.protocol) || this.rpc.username || this.rpc.password ||
-        !chain || !REALM.test(datasetRealm) || !REALM.test(modelRealm)) {
+        !chain || !REALM.test(datasetRealm) || !REALM.test(modelRealm) || (computeRealm && !REALM.test(computeRealm)) ||
+        new Set([datasetRealm, modelRealm, ...(computeRealm ? [computeRealm] : [])]).size !== (computeRealm ? 3 : 2)) {
       throw new Error('Check the RPC, chain and realm configuration.');
     }
     this.chain = chain;
     this.datasetRealm = datasetRealm;
     this.modelRealm = modelRealm;
+    this.computeRealm = computeRealm;
     this.fetcher = fetcher;
   }
 
@@ -122,7 +124,7 @@ export class GnoClient {
       }
       throw error;
     }
-    return receiptFromRPC(result, hash, this.chain, {dataset: this.datasetRealm, model: this.modelRealm});
+    return receiptFromRPC(result, hash, this.chain, {dataset: this.datasetRealm, model: this.modelRealm, compute: this.computeRealm});
   }
 
   async render(realm, route, height) {
@@ -131,7 +133,7 @@ export class GnoClient {
     const response = result.response;
     const base = response?.ResponseBase ?? response?.response_base;
     const encoded = base?.Data ?? base?.data;
-    // Gno v1.8.1 serves the requested version but reports zero for custom VM queries.
+    // A custom VM query can report zero. Do not use this as proof of historical block state.
     const reportedHeight = integer(response?.Height ?? response?.height ?? 0);
     if (typeof encoded !== 'string' || encoded.length > 32768 || base.Error || base.error ||
         (reportedHeight !== 0 && reportedHeight !== height)) {
@@ -141,6 +143,7 @@ export class GnoClient {
   }
 
   realmFor(kind) {
+    if (kind === 'compute') return this.computeRealm;
     return kind === 'dataset' ? this.datasetRealm : this.modelRealm;
   }
 
@@ -236,6 +239,24 @@ export class GnoClient {
     if (rows.length !== 1 || result.id !== id || result.version !== version || result.values.length > 32) {
       throw new Error('The realm did not return the requested revision.');
     }
+    return result;
+  }
+
+  async revisionMetadata(id, version, height) {
+    datasetID(id);
+    integer(version, 1);
+    integer(height, 1);
+    const response = await this.render(this.datasetRealm, `api-v1/dataset/${id}/metadata/${version}`, height);
+    const rows = decode(response, 'metadata', 5, (name, revision, unit, source, license) => {
+      const visible = /^[!-~]+$/;
+      if ((unit || source || license) && (!visible.test(unit) || unit.length > 24 || !visible.test(source) || source.length > 240 ||
+          !/^(?:https:\/\/|ipfs:\/\/|doi:).+/.test(source) || !visible.test(license) || license.length > 64)) {
+        throw new Error('Invalid revision documentation.');
+      }
+      return {id: datasetID(name), version: integer(revision, 1), unit: unit || null, source: source || null, license: license || null};
+    });
+    const [result] = rows;
+    if (rows.length !== 1 || result.id !== id || result.version !== version) throw new Error('Incorrect revision documentation.');
     return result;
   }
 }

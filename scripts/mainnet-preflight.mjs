@@ -15,7 +15,7 @@ const modelRealm = 'gno.land/r/' + namespace + '/model';
 
 const client = new GnoClient({
   rpc: process.env.LIVINGGRAPH_MAINNET_RPC_URL ?? 'https://rpc.gno.land:443',
-  chain: 'gnoland-1', datasetRealm, modelRealm,
+  chain: 'gnoland-1', datasetRealm, modelRealm, computeRealm: 'gno.land/r/' + namespace + '/compute',
 });
 const report = await inspectDeployment(client, {staged: values.staged});
 console.log(JSON.stringify({...report, nextCheck: report.verified ? 'Verify deployment receipts and execute the authorized wallet rehearsal.' :

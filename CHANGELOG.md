@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added bounded, contributor-defined methods with immutable dataset pins, composition, forks and replay in a separate compute realm.
+- Added immutable revision documentation and backend unit checks for compatible arithmetic across contributed methods.
+- Added durable event discovery, dataset manifests, downloadable run evidence, offline verification, and saved receipt lookup during RPC outages.
+- Added service liveness, readiness, index progress, and bounded HTTP read concurrency.
 - Added backend collection paging that remains stable across appends, plus a deployment check for callable APIs and exact staged source matches.
 - Preserved access to revisions for a dataset whose ID is `list` by giving it a route distinct from collection paging.
 - Established LivingGraph's product, architecture, research and brand direction.

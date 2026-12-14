@@ -8,7 +8,7 @@
   "mainnet": {
     "chainId": "gnoland-1",
     "rpc": "https://rpc.gno.land:443",
-    "observedHeight": 2268829,
+    "observedHeight": 2269279,
     "observedOn": "2026-12-14",
     "observedExampleNamespace": "livinggraph",
     "deployments": []

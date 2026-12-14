@@ -1,19 +1,41 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {GnoClient, datasetID, integer, objectID} from '../sdk/client.mjs';
+import {computeRead} from '../sdk/compute.mjs';
+import {proofInput} from '../sdk/evidence.mjs';
 import {transactionID} from '../sdk/transaction-id.mjs';
 
 const datasetRealm = process.env.LIVINGGRAPH_DATASET_REALM ?? 'gno.land/r/livinggraph/dataset';
 const modelRealm = process.env.LIVINGGRAPH_MODEL_REALM ?? 'gno.land/r/livinggraph/model';
+const computeRealm = process.env.LIVINGGRAPH_COMPUTE_REALM;
 const gnoweb = new URL(process.env.LIVINGGRAPH_GNOWEB_URL ?? 'http://127.0.0.1:8888');
 if (!['http:', 'https:'].includes(gnoweb.protocol) || gnoweb.username || gnoweb.password) {
   throw new Error('Set a public HTTP or HTTPS Gnoweb URL.');
 }
 const client = new GnoClient({
-  datasetRealm, modelRealm,
+  datasetRealm, modelRealm, computeRealm,
   rpc: process.env.LIVINGGRAPH_RPC_URL ?? 'http://127.0.0.1:26657',
   chain: process.env.LIVINGGRAPH_CHAIN_ID ?? 'dev',
 });
+const indexFile = process.env.LIVINGGRAPH_INDEX_DB;
+const indexStart = process.env.LIVINGGRAPH_INDEX_START_HEIGHT;
+if (Boolean(indexFile) !== Boolean(indexStart)) throw new Error('Set both LIVINGGRAPH_INDEX_DB and LIVINGGRAPH_INDEX_START_HEIGHT.');
+const index = indexFile ? (await import('../sdk/index-store.mjs')).openIndex(indexFile, client, integer(indexStart, 1)) : null;
+let syncError = false;
+async function syncIndex() {
+  try {
+    await index.sync();
+    syncError = false;
+  } catch (error) {
+    if (!syncError) console.error('LivingGraph index could not advance:', error.message);
+    syncError = true;
+  }
+}
+const indexTimer = index ? setInterval(syncIndex, 5000) : null;
+if (index) void syncIndex();
+
+const maxReadRequests = integer(process.env.LIVINGGRAPH_READ_CONCURRENCY ?? '32', 1, 256);
+let inFlight = 0;
 
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
@@ -35,7 +57,7 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -62,7 +84,97 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/api/config') {
     return json(res, 200, {chain: client.chain, datasetURL: new URL(datasetRealm.slice(8), gnoweb),
-      modelURL: new URL(modelRealm.slice(8), gnoweb), realms: {dataset: datasetRealm, model: modelRealm}});
+      modelURL: new URL(modelRealm.slice(8), gnoweb), realms: {dataset: datasetRealm, model: modelRealm},
+      ...(computeRealm ? {compute: {realm: computeRealm, url: new URL(computeRealm.slice(8), gnoweb)}} : {})});
+  }
+  if (url.pathname === '/healthz') return json(res, 200, {status: 'alive'});
+  if (inFlight >= maxReadRequests) {
+    res.setHeader('Retry-After', '2');
+    return json(res, 503, {error: 'The read service is busy. Try again shortly.'});
+  }
+  inFlight++;
+  // Keep a slot until upstream work finishes, even if the requesting client disconnects.
+  try {
+    return await readAPI(url, res);
+  } catch (error) {
+    console.error('LivingGraph read failed:', error.message);
+    if (!res.headersSent) json(res, 503, {error: 'The read service could not complete this request.'});
+    else res.destroy();
+  } finally {
+    inFlight--;
+  }
+});
+
+async function readAPI(url, res) {
+  if (url.pathname === '/readyz') {
+    const state = index?.status() ?? {state: 'disabled'};
+    try {
+      const [{height}] = await Promise.all([client.graph(), computeRealm ? computeRead(client, 'methods', 0) : null]);
+      const ready = ['current', 'disabled'].includes(state.state);
+      return json(res, ready ? 200 : 503, {status: ready ? 'ready' : 'index-not-current', chain: client.chain, height, index: state});
+    } catch {
+      return json(res, 503, {status: 'realms-unavailable', chain: client.chain, index: state});
+    }
+  }
+  if (url.pathname === '/api/index/status') return json(res, 200, index?.status() ?? {state: 'disabled'});
+  if (url.pathname === '/api/dataset-manifest') {
+    let id, version;
+    try {
+      id = datasetID(url.searchParams.get('id'));
+      version = integer(url.searchParams.get('version'), 1);
+    } catch { return json(res, 400, {error: 'Pass a dataset ID and an exact positive version.'}); }
+    const object = await client.object('dataset', id);
+    if (!object || version > object.item.latest) return json(res, 404, {error: 'The dataset revision does not exist.'});
+    const [revision, documentation] = await Promise.all([client.revision(id, version, object.height),
+      client.revisionMetadata(id, version, object.height)]);
+    return json(res, 200, {schema: 'livinggraph/dataset-manifest/1', chain: client.chain, owner: object.item.owner,
+      input: proofInput(client, {...revision, documentation})});
+  }
+  if (url.pathname === '/api/compute') {
+    if (!computeRealm) return json(res, 503, {error: 'The compute realm is not configured.'});
+    const kind = url.searchParams.get('kind') ?? 'methods';
+    let id;
+    try {
+      if (kind === 'methods') id = integer(url.searchParams.get('offset') ?? '0', 0);
+      else if (kind === 'method') id = datasetID(url.searchParams.get('id'));
+      else if (['run', 'replay'].includes(kind)) id = integer(url.searchParams.get('id'), 1);
+      else throw new Error('Unknown compute kind.');
+    } catch {
+      return json(res, 400, {error: 'Use kind=methods with an optional offset, or kind=method, run or replay with an ID.'});
+    }
+    const result = await computeRead(client, kind, id);
+    if (!result.item) return json(res, 404, {error: 'The compute record does not exist.'});
+    return json(res, 200, result);
+  }
+  if (url.pathname === '/api/discovery' || url.pathname === '/api/run-proof') {
+    if (!index) return json(res, 503, {error: 'The evidence index is not configured.'});
+    const state = index.status();
+    if (state.indexedThrough < state.startHeight) return json(res, 503, {error: 'The evidence index has not scanned its first block.', index: state});
+    if (url.pathname === '/api/run-proof') {
+      let id;
+      const kind = url.searchParams.get('kind') ?? 'run';
+      try {
+        if (!['run', 'compute-run'].includes(kind)) throw new Error('Unknown proof kind.');
+        id = objectID('run', url.searchParams.get('id'));
+      } catch { return json(res, 400, {error: 'Use a positive run ID and kind=run or compute-run.'}); }
+      const proof = index.proof(id, kind);
+      if (!proof) return json(res, state.state === 'current' ? 404 : 503, {error: 'This run is outside current indexed evidence.', index: state});
+      if (url.searchParams.get('download') === '1') res.setHeader('Content-Disposition', `attachment; filename="livinggraph-${kind}-${id}.json"`);
+      return json(res, 200, proof);
+    }
+    let query;
+    try {
+      const kind = url.searchParams.get('kind') ?? '';
+      const owner = url.searchParams.get('owner') ?? '';
+      const prefix = (url.searchParams.get('q') ?? '').toLowerCase();
+      if ((kind && !['dataset', 'model', 'run', 'compute-method', 'compute-run'].includes(kind)) || (owner && !/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(owner)) ||
+          !/^[a-z0-9-]{0,40}$/.test(prefix)) throw new Error('Invalid filter.');
+      query = {kind, owner, prefix, before: integer(url.searchParams.get('before') ?? Number.MAX_SAFE_INTEGER, 1),
+        limit: integer(url.searchParams.get('limit') ?? '20', 1, 50)};
+    } catch {
+      return json(res, 400, {error: 'Check discovery kind, owner, ID prefix, page cursor and limit.'});
+    }
+    return json(res, 200, index.search(query));
   }
   if (url.pathname === '/api/signing') {
     try {
@@ -79,11 +191,13 @@ createServer(async (req, res) => {
     } catch (error) {
       return json(res, 400, {error: error.message});
     }
-    try {
-      return json(res, 200, await client.transaction(hash));
-    } catch {
-      return json(res, 503, {error: 'Could not verify this transaction with the configured Gno node.'});
-    }
+    let receipt;
+    try { receipt = await client.transaction(hash); } catch { /* A matching archived receipt can still be read. */ }
+    if (receipt && receipt.status !== 'not-found') return json(res, 200, receipt);
+    const cached = index?.receipt(hash);
+    if (cached) return json(res, 200, {...cached, source: 'saved-index', index: index.status()});
+    if (receipt) return json(res, 200, receipt);
+    return json(res, 503, {error: 'Could not verify this transaction with the configured Gno node.'});
   }
   if (url.pathname === '/api/graph') {
     try {
@@ -140,6 +254,13 @@ createServer(async (req, res) => {
     }
   }
   return json(res, 404, {error: 'Page unavailable.'});
-}).listen(integer(process.env.PORT ?? '4173', 1, 65535), process.env.HOST ?? '127.0.0.1', () => {
+}
+server.listen(integer(process.env.PORT ?? '4173', 1, 65535), process.env.HOST ?? '127.0.0.1', () => {
   console.info('LivingGraph explorer is listening on port %s.', process.env.PORT ?? '4173');
 });
+function shutdown() {
+  if (indexTimer) clearInterval(indexTimer);
+  server.close(async () => { await index?.close(); });
+}
+process.once('SIGTERM', shutdown);
+process.once('SIGINT', shutdown);

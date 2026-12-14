@@ -10,6 +10,8 @@ Gnoweb calls each realm's Render function. The v1 machine routes are read-only, 
 
 ## Mature protocol
 
+The current backend adds a separate bounded compute protocol and a durable read projection. The original two-realm contract remains supported. See the [backend guide](BACKEND.md) and [ADR 0003](adr/0003-projected-evidence-and-bounded-compute.md) for the implemented interfaces, limits, and evidence model. The remaining designs below describe the mature protocol.
+
 Use (chain ID, realm path, artifact ID, revision) as the base reference. Include canonical code provenance and interface version. Use domain-separated digests for canonical data, schema and input manifests. Attach units, decimal scales, licenses and source metadata. Keep large data content-addressed with retrieval and integrity policies independent of the chain. Use model semantic versions and immutable parent references. Include the whole resolved manifest in indexed evidence with run ID, transaction hash, signer, height and log index.
 
 A capability registry will index independently deployed implementations once real Gno deployment and dispatch choices are proven. Keep imports static or use explicitly supported typed interfaces. Never resolve a package from arbitrary user text. A graph resolver checks artifact identity and schema at every edge, tracks active and visited sets, rejects cycles, and bounds depth, fan-out and nodes. A production query API will provide cursor paging, height and chain context, conditional cache validators, search freshness, and structured errors. Indexer projections are rebuildable from chain events and can report lag.

@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {computeRead} from './compute.mjs';
 
 const digest = source => createHash('sha256').update(source).digest('hex');
 
@@ -21,8 +22,15 @@ async function inspectRealm(client, kind, height, staged) {
 
   let callable = false;
   try {
-    await client.readObjects(kind, kind === 'dataset' ? 'api-v1/list/0' : 'api-v1/models/0', height);
-    if (kind === 'model') await client.readObjects('run', 'api-v1/runs/0', height);
+    if (kind === 'compute') await computeRead(client, 'methods', 0);
+    else {
+      await client.readObjects(kind, kind === 'dataset' ? 'api-v1/list/0' : 'api-v1/models/0', height);
+      await client.collection(kind);
+      if (kind === 'model') {
+        await client.readObjects('run', 'api-v1/runs/0', height);
+        await client.collection('run');
+      }
+    }
     callable = true;
   } catch {
     // A missing or parked package, incompatible API, and failed upstream reads
@@ -34,7 +42,9 @@ async function inspectRealm(client, kind, height, staged) {
 
 export async function inspectDeployment(client, {staged} = {}) {
   const height = await client.status();
-  const realms = await Promise.all(['dataset', 'model'].map(kind => inspectRealm(client, kind, height, staged)));
+  const kinds = ['dataset', 'model'];
+  if (client.computeRealm) kinds.push('compute');
+  const realms = await Promise.all(kinds.map(kind => inspectRealm(client, kind, height, staged)));
   return {chain: client.chain, height, realms, verified: Boolean(staged) &&
     realms.every(realm => realm.sourceMatches === true && realm.callable)};
 }

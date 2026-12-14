@@ -4,12 +4,12 @@ Follow a result to the independently owned datasets and methods that produced it
 
 ## Run locally
 
-You need Node.js 22 or newer plus the pinned [Gno v1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) tools. The Gno source checkout supplies standard libraries when the binary is built from source. Set GNOROOT to that checkout in this configuration.
+You need Node.js 22.13 or newer plus the pinned [Gno v1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) tools. The Gno source checkout supplies standard libraries when the binary is built from source. Set GNOROOT to that checkout in this configuration.
 
 From the repository root, run the Gno devnet and the web service in separate terminals.
 
 ```sh
-gnodev local -no-watch ./chain/dataset ./chain/model
+gnodev local -no-watch ./chain/dataset ./chain/model ./chain/compute
 npm start
 ```
 
@@ -20,7 +20,7 @@ The home page opens a connected execution trail using recorded Gno results. Use 
 ## Verify
 
 ```sh
-gno test -v ./chain/dataset ./chain/model
+gno test -v ./chain/dataset ./chain/model ./chain/compute
 npm test
 npm run check
 ```
@@ -30,7 +30,7 @@ The Gno tests cover immutable versioning, input identifiers, cross-realm computa
 ## Run the signed integration proof
 
 Run `node scripts/local-proof.mjs` from the repository root with Gno tools on PATH
-or set GNO_BIN to their directory. It starts an empty isolated devnet, signs both package uploads, and verifies the app with disposable signing
+or set GNO_BIN to their directory. It starts an empty isolated devnet, signs three package uploads, and verifies the app with disposable signing
 accounts and a web service on loopback. To include a Chromium browser test, run
 `npm ci` and set LIVINGGRAPH_BROWSER_EXECUTABLE to the browser executable. The
 optional LIVINGGRAPH_SCREENSHOT_DIR names an existing directory for captures.
@@ -42,3 +42,5 @@ If the default proof ports are in use, choose three unused loopback ports with
 Start with `GET /api/collection?kind=run`. The other kinds are `dataset` and `model`. The response includes `chain`, `realm`, `observedHeight`, `ceiling`, `items`, and `nextOffset`. Each page has at most 20 items. When `nextOffset` is present, pass it as `offset` along with the original `ceiling`, for example `/api/collection?kind=run&offset=20&ceiling=123`. The ceiling fixes collection membership and run ordering across appends. `observedHeight` is the node height seen before the read. Dataset rows can show a newer `latest` revision on later requests.
 
 Use `/api/revision` with the exact version or `/api/replay` with the recorded run ID to read or reproduce an immutable result. Custom realm queries on the local RPC returned newer state for an old block request, so the API does not expose a general as-of-block view. `/api/graph` remains the first-page overview.
+
+Enable the compute realm and persistent index for composed methods, discovery, dataset manifests, portable proof, readiness and recovery. See the [backend API and operator guide](docs/BACKEND.md).

@@ -9,7 +9,7 @@ assert(output, 'Pass the path of a new output directory.');
 const root = path.resolve(output);
 await mkdir(root);
 const realms = [];
-for (const name of ['dataset', 'model']) {
+for (const name of ['dataset', 'model', 'compute']) {
   const source = new URL('../chain/' + name + '/', import.meta.url);
   const directory = path.join(root, name);
   await mkdir(directory);

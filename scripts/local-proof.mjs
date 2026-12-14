@@ -8,6 +8,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {GnoClient, integer} from '../sdk/client.mjs';
 import {inspectDeployment} from '../sdk/deployment.mjs';
 import {transactionID} from '../sdk/transaction-id.mjs';
+import {openIndex} from '../sdk/index-store.mjs';
+import {verifyProof} from '../sdk/evidence.mjs';
 
 const chain = 'livinggraph-proof';
 const port = (name, fallback) => integer(process.env[name] ?? fallback, 1024, 65535);
@@ -108,15 +110,16 @@ try {
   const result = spawnSync(process.execPath, ['scripts/stage-realms.mjs', signer, staging],
     {encoding: 'utf8', timeout: 15000, windowsHide: true});
   assert.equal(result.status, 0, result.stderr || String(result.error));
-  const [datasetPackage, modelPackage] = JSON.parse(result.stdout);
+  const [datasetPackage, modelPackage, computePackage] = JSON.parse(result.stdout);
   const {path: datasetRealm} = datasetPackage;
   const {path: modelRealm} = modelPackage;
-  const client = new GnoClient({rpc, chain, datasetRealm, modelRealm});
+  const {path: computeRealm} = computePackage;
+  const client = new GnoClient({rpc, chain, datasetRealm, modelRealm, computeRealm});
 
   const transactions = [];
   const beforeDeploy = await inspectDeployment(client, {staged: staging});
   assert.ok(!beforeDeploy.verified && beforeDeploy.realms.every(realm => !realm.sourceReadable && !realm.callable));
-  for (const entry of [datasetPackage, modelPackage]) {
+  for (const entry of [datasetPackage, modelPackage, computePackage]) {
     const before = await client.request('abci_query', {path: 'vm/qfile', data: Buffer.from(entry.path).toString('base64'), height: '0', prove: false});
     assert.ok(before.response.ResponseBase.Error, node.log());
     const receipt = await key(['maketx', 'addpkg', '-home', keys, '-remote', rpc, '-chainid', chain,
@@ -149,10 +152,26 @@ try {
   await record('Record peak v2', modelRealm, 'Record', ['rainfall-peak', 2], 'noor');
   await record('Reproduce baseline v1', modelRealm, 'Reproduce', [1], 'sam');
   assert.match(transactions.at(-1).receipt, /20000[\s\S]*true/);
+  await record('Publish compute baseline', computeRealm, 'Publish', ['initial-mean', 'rainfall', 1, 'mean'], 'noor');
+  await record('Publish composed compute method', computeRealm, 'Publish', ['change-in-mean', 'rainfall', 2, 'mean,@initial-mean,-'], 'sam');
+  await record('Record composed computation', computeRealm, 'Record', ['change-in-mean'], 'sam');
+  await record('Publish third-level method', computeRealm, 'Publish', ['third-level', 'rainfall', 2, '@change-in-mean'], 'sam');
+  await record('Publish fourth-level method', computeRealm, 'Publish', ['fourth-level', 'rainfall', 2, '@third-level'], 'sam');
+  assert.match(await call(computeRealm, 'Publish', ['fifth-level', 'rainfall', 2, '@fourth-level'], 'sam', true), /dependency budget/);
+  assert.match(await call(computeRealm, 'Publish', ['invalid-compute', 'rainfall', 1, 'mean,n:0,/'], 'sam', true), /division by zero/);
+  assert.match(await call(computeRealm, 'Publish', ['missing-dependency', 'rainfall', 1, '@missing'], 'sam', true), /unknown compute method/);
+  await record('Publish documented rainfall', datasetRealm, 'PublishDocumented',
+    ['rain-mm', 0, '10,20', 'mm', 'https://example.invalid/weather', 'CC0-1.0'], 'noor');
+  await record('Publish documented temperature', datasetRealm, 'PublishDocumented',
+    ['temperature-c', 0, '5,10', 'Cel', 'https://example.invalid/weather', 'CC0-1.0'], 'noor');
+  await record('Publish typed compute mean', computeRealm, 'Publish', ['typed-mean', 'rain-mm', 1, 'mean'], 'sam');
+  assert.match(await call(computeRealm, 'Publish', ['mixed-unit', 'temperature-c', 1, 'mean,@typed-mean,+'], 'sam', true), /incompatible compute units/);
 
+  const indexFile = path.join(home, 'evidence.sqlite');
   const server = launch(process.execPath, ['app/server.mjs'], {...process.env,
     HOST: '127.0.0.1', PORT: String(appPort), LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_GNOWEB_URL: gnoweb,
-    LIVINGGRAPH_DATASET_REALM: datasetRealm, LIVINGGRAPH_MODEL_REALM: modelRealm});
+    LIVINGGRAPH_DATASET_REALM: datasetRealm, LIVINGGRAPH_MODEL_REALM: modelRealm, LIVINGGRAPH_COMPUTE_REALM: computeRealm,
+    LIVINGGRAPH_INDEX_DB: indexFile, LIVINGGRAPH_INDEX_START_HEIGHT: '3'});
   const shell = await until(explorer, server);
   assert.match(await shell.text(), /id="story-instrument"/);
   const response = await fetch(explorer + '/api/graph');
@@ -200,6 +219,37 @@ try {
   assert.ok(confirmed.height > 0);
   assert.ok(confirmed.events.some(event => event.type === 'ExecutionRecorded' && event.run === '1' &&
     event.realm === modelRealm && event.version === '1'));
+  const indexReady = await until(explorer + '/api/index/status', server, async response => (await response.clone().json()).state === 'current');
+  const indexStatus = await indexReady.json();
+  assert.equal(indexStatus.startHeight, 3);
+  const discovered = await fetch(explorer + '/api/discovery?kind=run&q=rainfall&limit=2').then(response => response.json());
+  assert.deepEqual(discovered.items.map(item => item.id), ['3', '2']);
+  const earlier = await fetch(explorer + `/api/discovery?kind=run&q=rainfall&limit=2&before=${discovered.nextBefore}`).then(response => response.json());
+  assert.equal(earlier.items[0].hash, baselineHash);
+  const proofResponse = await fetch(explorer + '/api/run-proof?id=1&download=1');
+  assert.equal(proofResponse.status, 200, await proofResponse.clone().text());
+  assert.match(proofResponse.headers.get('content-disposition'), /livinggraph-run-1\.json/);
+  const portable = await proofResponse.json();
+  assert.equal(portable.transaction.hash, baselineHash);
+  assert.equal(portable.replay.independentlyCalculatedMilli, 20000);
+  assert.deepEqual(portable.input.values, [12, 18, 30]);
+  const manifest = await fetch(explorer + '/api/dataset-manifest?id=rainfall&version=1').then(response => response.json());
+  assert.equal(manifest.owner, signer);
+  assert.deepEqual(manifest.input, portable.input);
+  const documentedManifest = await fetch(explorer + '/api/dataset-manifest?id=rain-mm&version=1').then(response => response.json());
+  assert.deepEqual(documentedManifest.input.documentation, {id: 'rain-mm', version: 1, unit: 'mm',
+    source: 'https://example.invalid/weather', license: 'CC0-1.0'});
+  const computed = await fetch(explorer + '/api/compute?kind=replay&id=1').then(response => response.json());
+  assert.deepEqual(computed.item, {id: 1, milli: 16000, matches: true});
+  const computeProof = await fetch(explorer + '/api/run-proof?kind=compute-run&id=1').then(response => response.json());
+  assert.equal(computeProof.run.milli, 16000);
+  assert.deepEqual(computeProof.inputs.map(input => input.version), [2, 1]);
+  assert.deepEqual(computeProof.methods.map(method => method.id), ['change-in-mean', 'initial-mean']);
+  assert.equal(verifyProof(portable).milli, 20000);
+  assert.equal(verifyProof(computeProof).milli, 16000);
+  const tampered = structuredClone(computeProof);
+  tampered.inputs[0].values[0]++;
+  assert.throws(() => verifyProof(tampered), /digest/);
   const absent = await lookup('00'.repeat(32));
   assert.deepEqual(await absent.json(), {chain, hash: '00'.repeat(32), status: 'not-found'});
   assert.equal((await lookup('wrong')).status, 400);
@@ -231,8 +281,22 @@ try {
     await (await import('./browser-proof.mjs')).checkBrowser(explorer, wallet) : undefined;
   await record('Publish dataset named list', datasetRealm, 'Publish', ['list', 0, '4,5,6'], 'noor');
   assert.deepEqual(await client.revision('list', 1, await client.status()), {id: 'list', version: 1, values: [4, 5, 6]});
+  node.child.kill();
+  await until(explorer + '/api/index/status', server, async response => (await response.clone().json()).state === 'degraded');
+  assert.deepEqual(await fetch(explorer + '/api/run-proof?id=1').then(response => response.json()), portable);
+  const savedReceipt = await lookup(baselineHash);
+  assert.equal((await savedReceipt.json()).source, 'saved-index');
+  const reopened = openIndex(indexFile, client, 3);
+  try {
+    assert.deepEqual(reopened.proof(1, 'compute-run'), computeProof);
+    assert.equal(reopened.receipt(baselineHash).status, 'confirmed');
+  } finally {
+    await reopened.close();
+  }
   console.log(JSON.stringify({chain, transactions, graph, replay, tracking: {confirmed, failure}, browser,
     deploymentCheck: deployed, stablePage: {ceiling: page.ceiling, runs: page.items.map(item => item.id)},
+    indexProof: {indexedThrough: indexStatus.indexedThrough, run: portable.run.id, receipt: portable.transaction.hash,
+      computeMilli: computeProof.run.milli, servedDuringOutage: true, reopened: true},
     rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
 } finally {
   for (const child of children) child.kill();

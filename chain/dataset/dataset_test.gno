@@ -24,3 +24,15 @@ func TestRejectsInvalidSlugs(t *testing.T) {
 		}
 	}
 }
+
+func TestRevisionDocumentationRemainsPinned(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	PublishDocumented(cross(cur), "rain", 0, "12,18", "mm", "doi:10.0/rain-v1", "CC0-1.0")
+	PublishDocumented(cross(cur), "rain", 1, "1,2", "cm", "doi:10.0/rain-v2", "CC0-1.0")
+	if got := Render("api-v1/dataset/rain/metadata/1"); got != "livinggraph/metadata/1\nrain\t1\tmm\tdoi:10.0/rain-v1\tCC0-1.0\n" {
+		t.Fatal(got)
+	}
+	if _, _, _, _, unit := ResolveTyped(cross(cur), "rain", 2); unit != "unit:cm" {
+		t.Fatal(unit)
+	}
+}

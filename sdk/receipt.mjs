@@ -5,6 +5,8 @@ const eventFields = new Map([
   ['DatasetPublished', ['dataset', 'version']],
   ['ModelPublished', ['model', 'dataset', 'parent', 'algorithm']],
   ['ExecutionRecorded', ['run', 'model', 'version', 'milli']],
+  ['ComputeMethodPublished', ['method', 'dataset', 'version', 'protocol']],
+  ['ComputeExecutionRecorded', ['run', 'method', 'milli']],
 ]);
 const knownFailures = new Map([
   ['publisher or expected version does not match', 'Check the dataset owner and expected current version.'],
@@ -32,8 +34,10 @@ export function receiptFromRPC(result, requested, chain, realms) {
   if (success && Array.isArray(response.Events)) {
     for (const [eventIndex, event] of response.Events.entries()) {
       const {type, pkg_path: realm, attrs} = event ?? {};
-      const allowed = type === 'DatasetPublished' ? realm === realms.dataset : realm === realms.model;
       const fields = eventFields.get(type);
+      if (!fields) continue;
+      const expectedRealm = type === 'DatasetPublished' ? realms.dataset : type.startsWith('Compute') ? realms.compute : realms.model;
+      const allowed = expectedRealm && realm === expectedRealm;
       if (!allowed || !fields || !Array.isArray(attrs)) continue;
       const values = Object.fromEntries(attrs.filter(attribute =>
         fields.includes(attribute?.key) && typeof attribute.value === 'string' && attribute.value.length <= 128)
