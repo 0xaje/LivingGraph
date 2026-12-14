@@ -17,3 +17,7 @@ Hosted mode now requires the complete deployment configuration and has an archiv
 3. The Next.js frontend in `web/` covers every route in the frontend design spec against the read service, including composed methods, documented revisions, discovery, proofs and saved receipts. It was verified on the local development chain only. A real Adena extension signature, hosted deployment and public launch remain open; the legal pages are drafts for the owner's review.
 
 The existing GitHub repository is private. Public release, real-fund spend, mainnet deployment and a competition submission require the owner's approval. See [competition research](docs/RESEARCH.md) for the official deadline, mainnet requirement and source links.
+
+## Mainnet readiness (2026-12-14)
+
+Prepared but not deployed. The staged sources match Onyx byte for byte. `scripts/release.ps1` has been tested on the local chain, and the read service settings are ready apart from the start height. The deployer has no mainnet balance yet. The estimated budget is about 5 GNOT for the three uploads plus about 2 GNOT for the demonstration calls. Deployment waits for the owner's funds and explicit approval.

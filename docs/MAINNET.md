@@ -10,6 +10,18 @@ Mainnet is the Gnome Tavern judging target. Continue to run disposable proofs on
 4. Use the approved local wallet and the official `gnokey maketx addpkg` workflow with chain ID `gnoland-1` and the explicit published mainnet RPC. Estimate gas and storage deposit with `-simulate only` before each authorized broadcast. Use separate signed deployments, starting with dataset. Preserve the package path, confirmed height, receipt and hash before moving to the second realm. Do not use local rehearsal fees on mainnet.
 5. Confirm the dataset is active and callable before deploying the model and compute realms, which both import it. Simulate and approve each upload separately. Check source visibility and activation separately. A receipt for package submission is insufficient if the package is parked. For the exact target rules, refer to [Gno.land networks](https://docs.gno.land/resources/gnoland-networks/) and [Gno package configuration](https://docs.gno.land/resources/configuring-gno-projects/).
 
+## Windows release helper
+
+`scripts/release.ps1` runs the signing steps above with gnokey from Windows PowerShell. It reads the gas price from the chain, simulates every transaction and sizes the gas limit, fee and storage deposit from that simulation, then asks for `YES` before it broadcasts. The password is typed once and goes to gnokey on stdin.
+
+1. `& .\scripts\release.ps1 check -Network mainnet`. This is read-only. It shows the gas price, the deployer balance and whether each realm is deployed.
+2. `node scripts/stage-realms.mjs <address> .local/stage-mainnet`. Then compare the staged files with the sources verified on Onyx.
+3. `& .\scripts\release.ps1 upload -Network mainnet -Realm dataset`. Then upload `model`, then `compute`. Record each HEIGHT and TX HASH.
+4. Set `LIVINGGRAPH_INDEX_START_HEIGHT` to the dataset upload height in the read service environment. Then run `node scripts/mainnet-preflight.mjs <address> --staged .local/stage-mainnet --require-active`.
+5. `& .\scripts\release.ps1 demo -Network mainnet` publishes the deployer's 11 demonstration calls. The second account signs the fork and its run in the web app with Adena.
+
+`-Network onyx` targets the testnet. `-Network dev` with `-KeyHome` targets the local chain from `scripts/dev-chain.mjs`. The signing path was exercised there before mainnet funding.
+
 ## Mainnet verification
 
 - Run `node scripts/mainnet-preflight.mjs <namespace> --staged <new-directory> --require-active` after all deployments. This exits unsuccessfully unless the read APIs answer and each byte-for-byte Gno source file matches what was staged. Save the JSON output alongside the confirmed package receipts. Confirm the three native Gnoweb pages render at their exact package paths.
