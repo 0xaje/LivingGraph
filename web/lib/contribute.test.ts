@@ -14,7 +14,7 @@ const ctx: Ctx = {
 test('publish rejects a taken ID and bad observations', () => {
   const e = validate('publish', {id: 'rainfall', series: '1, x'}, ctx);
   assert.match(e.id!, /already exists/);
-  assert.match(e.series!, /not a whole number/);
+  assert.match(e.series!, /three decimal places/);
 });
 
 test('revise requires the expected version read from chain', () => {

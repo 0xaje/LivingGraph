@@ -12,9 +12,11 @@ test('documented publish uses PublishDocumented with canonical values', () => {
 });
 
 test('series validation mirrors the realm bounds', () => {
-  assert.throws(() => parseSeries(Array(33).fill(1).join(',')), /at most 32/);
+  assert.throws(() => parseSeries(Array(121).fill(1).join(',')), /at most 120/);
+  assert.equal(parseSeries(Array(120).fill(1).join(',')).length, 120);
   assert.throws(() => parseSeries('1000001'), /outside/);
-  assert.throws(() => parseSeries('1.5'), /whole number/);
+  assert.throws(() => parseSeries('1.5001'), /three decimal places/);
+  assert.deepEqual(parseSeries('24.50 −0.125, 36 -0'), [24.5, -0.125, 36, 0]);
 });
 
 test('compute record and fork route to the compute realm and refuse a changed deployment', () => {

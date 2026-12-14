@@ -15,11 +15,11 @@ export interface FeaturedCase {
 }
 
 export const cases: Record<string, FeaturedCase> = {
-  // Seeded by scripts/local-proof.mjs on a local gnodev chain.
+  // Seeded by scripts/dev-chain.mjs from official BLS data (scripts/story.mjs, examples/data/bls-ces-benchmark-2025.json).
   dev: {
-    dataset: 'rainfall', revisions: [1, 2], baseline: 'rainfall-mean', fork: 'rainfall-peak',
-    runs: {'1:rainfall-mean': 1, '2:rainfall-mean': 2, '2:rainfall-peak': 3}, hero: 1,
-    composed: {method: 'change-in-mean', run: 1},
+    dataset: 'us-payrolls-2025', revisions: [1, 2], baseline: 'payrolls-mean', fork: 'payrolls-best-month',
+    runs: {'1:payrolls-mean': 1, '2:payrolls-mean': 2, '2:payrolls-best-month': 3}, hero: 1,
+    composed: {method: 'benchmark-revision', run: 3},
   },
   // Recorded on the Onyx testnet (evidence/deployment.json, onyx.demo). Run 4 is the fork signed with Adena.
   'onyx-1': {

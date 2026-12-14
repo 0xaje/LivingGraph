@@ -1,0 +1,35 @@
+{
+  "schema": "livinggraph/source-extract/1",
+  "publisher": "U.S. Bureau of Labor Statistics, Current Employment Statistics",
+  "title": "BLS Establishment Survey National Estimates Revised to Incorporate March 2025 Benchmarks",
+  "source": "https://www.bls.gov/web/empsit/cesbmart.htm",
+  "published": "2026-02-11",
+  "retrieved": "2026-12-14",
+  "license": "public-domain",
+  "licenseNote": "Works of the U.S. federal government are not subject to copyright in the United States.",
+  "datasets": [
+    {
+      "id": "us-payrolls-2025",
+      "table": "Table 1. Differences in seasonally adjusted levels and over-the-month changes, total nonfarm employment, January to December 2025 (in thousands)",
+      "unit": "thousand-jobs",
+      "observations": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December (p)"],
+      "revisions": [
+        {"version": 1, "column": "Over-the-month changes, as previously published", "values": [111, 102, 120, 158, 19, -13, 72, -26, 108, -173, 56, 50]},
+        {"version": 2, "column": "Over-the-month changes, as revised", "values": [-48, 42, 67, 108, 13, -20, 64, -70, 76, -140, 41, 48]}
+      ],
+      "note": "December 2025 is preliminary (p) in the source."
+    },
+    {
+      "id": "us-hourly-earnings-mar-2025",
+      "table": "Table 6. Effect of March 2025 benchmark revisions to all employee average weekly hours and average hourly earnings estimates, major industry sectors",
+      "unit": "USD/hour",
+      "observations": ["Mining and logging", "Construction", "Manufacturing", "Trade, transportation, and utilities", "Information",
+        "Financial activities", "Professional and business services", "Private education and health services", "Leisure and hospitality", "Other services"],
+      "revisions": [
+        {"version": 1, "column": "Average hourly earnings, estimated", "values": [40.59, 39.1, 35.21, 30.75, 51.88, 47.34, 44.23, 35.11, 22.8, 32.71]},
+        {"version": 2, "column": "Average hourly earnings, revised", "values": [40.52, 39.11, 35.24, 30.72, 52.01, 47.38, 44.23, 35.27, 22.78, 33.06]}
+      ],
+      "note": "The ten private supersectors, which do not overlap. Aggregates and sub-industries in the table are left out."
+    }
+  ]
+}

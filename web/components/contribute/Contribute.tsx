@@ -403,7 +403,7 @@ function Form({action, values, errors, touched, set, touch, ctx}:
   const series = () => {
     const count = (values.series ?? '').split(/[\s,]+/).filter(Boolean).length;
     return (
-      <Field id="f-series" label="Observations" hint={`${count} of 32 values · whole numbers within ±1,000,000, separated by commas or spaces`} error={errors.series} touched={touched.series || count > 0}>
+      <Field id="f-series" label="Observations" hint={`${count} of 120 values · up to three decimal places, within ±1,000,000, separated by commas or spaces`} error={errors.series} touched={touched.series || count > 0}>
         {p => <textarea {...p} rows={3} value={values.series ?? ''} onChange={e => set('series', e.target.value)} onBlur={() => touch('series')} placeholder="12, 18, 30"
           spellCheck={false} className={cn(p.className, 'py-3 font-mono min-h-[96px]')} />}
       </Field>

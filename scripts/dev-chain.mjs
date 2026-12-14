@@ -1,5 +1,6 @@
-// Start a persistent local Gno chain for frontend development, deploy the three LivingGraph realms,
-// seed the reference story with two disposable signers, and serve the read API with the evidence index.
+// Start a persistent local Gno chain for frontend development, deploy the three LivingGraph realms and two
+// contributor realms, seed the reference story (official BLS data, scripts/story.mjs) with three disposable signers,
+// check every result, and serve the read API with the evidence index.
 //
 //   GNO_BIN=/path/to/gno/binaries node scripts/dev-chain.mjs
 //
@@ -12,6 +13,7 @@ import {mkdir, mkdtemp, realpath, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {expected, roles, steps} from './story.mjs';
 
 const chain = process.env.LIVINGGRAPH_DEV_CHAIN ?? 'dev';
 const rpcPort = Number(process.env.LIVINGGRAPH_DEV_RPC_PORT ?? 26657);
@@ -74,15 +76,15 @@ process.on('SIGTERM', () => shutdown(0));
 
 await mkdir(keys);
 const addresses = {};
-for (const name of ['noor', 'sam', 'paz']) {
+for (const name of roles) {
   await key(['add', '-home', keys, '-nobackup', '-insecure-password-stdin', name], password + '\n' + password + '\n');
 }
 for (const line of (await key(['list', '-home', keys])).split('\n')) {
-  const name = line.match(/\b(noor|sam|paz)\b/)?.[1];
+  const name = line.match(new RegExp(`\\b(${roles.join('|')})\\b`))?.[1];
   const address = line.match(/\bg1[023456789acdefghjklmnpqrstuvwxyz]{38}\b/)?.[0];
   if (name && address) addresses[name] = address;
 }
-assert.ok(addresses.noor && addresses.sam && addresses.paz, 'Signer addresses not found.');
+assert.ok(roles.every(role => addresses[role]), 'Signer addresses not found.');
 
 const workspace = path.join(home, 'node-workspace');
 await mkdir(workspace);
@@ -98,43 +100,57 @@ assert.equal(staged.status, 0, staged.stderr);
 const packages = JSON.parse(staged.stdout);
 const [datasetRealm, modelRealm, computeRealm] = packages.map(p => p.path);
 const startHeight = Number((await (await fetch(rpc + '/status')).json()).result.sync_info.latest_block_height) + 1;
+const addpkg = (entry, signer) => key(['maketx', 'addpkg', '-home', keys, '-remote', rpc, '-chainid', chain, '-insecure-password-stdin',
+  '-gas-fee', '200000ugnot', '-gas-wanted', '50000000', '-pkgpath', entry.path, '-pkgdir', entry.directory, signer], password + '\n');
 for (const entry of packages) {
-  await key(['maketx', 'addpkg', '-home', keys, '-remote', rpc, '-chainid', chain, '-insecure-password-stdin',
-    '-gas-fee', '200000ugnot', '-gas-wanted', '20000000', '-pkgpath', entry.path, '-pkgdir', entry.directory, 'noor'], password + '\n');
+  await addpkg(entry, 'steward');
   console.log('Deployed', entry.path);
 }
 
-// The reference story from the design spec: Noor publishes, Sam computes, Paz forks.
-const steps = [
-  ['Noor publishes rainfall v1', datasetRealm, 'PublishDocumented', ['rainfall', 0, '12,18,30', 'mm', 'https://example.invalid/rainfall', 'CC-BY-4.0'], 'noor'],
-  ['Sam creates rainfall-mean', modelRealm, 'Create', ['rainfall-mean', 'rainfall', 'mean'], 'sam'],
-  ['Sam records the mean on v1', modelRealm, 'Record', ['rainfall-mean', 0], 'sam'],
-  ['Noor corrects rainfall to v2', datasetRealm, 'PublishDocumented', ['rainfall', 1, '24,36,48', 'mm', 'https://example.invalid/rainfall', 'CC-BY-4.0'], 'noor'],
-  ['Sam records the mean on v2', modelRealm, 'Record', ['rainfall-mean', 0], 'sam'],
-  ['Paz forks rainfall-peak', modelRealm, 'Fork', ['rainfall-peak', 'rainfall-mean', 'peak'], 'paz'],
-  ['Paz records the peak on v2', modelRealm, 'Record', ['rainfall-peak', 2], 'paz'],
-  ['Sam publishes initial-mean', computeRealm, 'Publish', ['initial-mean', 'rainfall', 1, 'mean'], 'sam'],
-  ['Sam composes change-in-mean', computeRealm, 'Publish', ['change-in-mean', 'rainfall', 2, 'mean,@initial-mean,-'], 'sam'],
-  ['Sam records change-in-mean', computeRealm, 'Record', ['change-in-mean'], 'sam'],
-  ['Paz forks change-in-peak', computeRealm, 'Fork', ['change-in-peak', 'change-in-mean', 'peak,@initial-mean,-'], 'paz'],
-  ['Paz records change-in-peak', computeRealm, 'Record', ['change-in-peak'], 'paz'],
-  ['Noor publishes temperature', datasetRealm, 'PublishDocumented', ['temperature-c', 0, '5,10,-3,8', 'Cel', 'https://example.invalid/temperature', 'CC0-1.0'], 'noor'],
-  ['Sam creates temperature-mean', modelRealm, 'Create', ['temperature-mean', 'temperature-c', 'mean'], 'sam'],
-  ['Sam records temperature-mean', modelRealm, 'Record', ['temperature-mean', 1], 'sam'],
-];
-for (const [label, realm, func, args, signer] of steps) {
-  await call(realm, func, args, signer);
-  console.log('✓', label);
+// The reference story: official BLS data, its benchmark revision, and three independent contributors.
+const realms = {dataset: datasetRealm, model: modelRealm, compute: computeRealm};
+for (const step of steps) {
+  if (step.deploy) {
+    const output = path.join(home, 'staged-' + step.deploy);
+    const result = spawnSync(process.execPath, ['scripts/stage-realms.mjs', '--contrib', 'livinggraph', addresses[step.signer], step.deploy, output],
+      {encoding: 'utf8', windowsHide: true});
+    assert.equal(result.status, 0, result.stderr);
+    const [entry] = JSON.parse(result.stdout);
+    await addpkg(entry, step.signer);
+    realms[step.deploy] = entry.path;
+  } else {
+    await call(realms[step.realm], step.func, step.args, step.signer);
+  }
+  console.log('✓', step.label);
 }
-// One refused write, so receipts have a real failure to show.
-await call(datasetRealm, 'Publish', ['rainfall', 1, '1'], 'sam', true);
+// One refused write, so receipts have a real failure to show: the author is not the dataset's steward.
+await call(datasetRealm, 'Publish', ['us-payrolls-2025', 2, '1'], 'author', true);
 
 const env = {...process.env, LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_DATASET_REALM: datasetRealm,
   LIVINGGRAPH_MODEL_REALM: modelRealm, LIVINGGRAPH_COMPUTE_REALM: computeRealm, LIVINGGRAPH_GNOWEB_URL: `http://127.0.0.1:${webPort}`,
   LIVINGGRAPH_INDEX_DB: path.join(home, 'evidence.sqlite'), LIVINGGRAPH_INDEX_START_HEIGHT: String(startHeight), PORT: String(appPort)};
 launch(process.execPath, ['app/server.mjs'], env, process.cwd(), 'read-service');
 await until(`http://127.0.0.1:${appPort}/healthz`, async r => r.ok);
+
+// Check every result of the story against the values computed from the BLS extract.
+const read = async route => (await fetch(`http://127.0.0.1:${appPort}${route}`)).json();
+const graph = await read('/api/graph');
+for (const want of expected.modelRuns) {
+  const run = graph.runs.find(r => r.id === want.id);
+  assert.deepEqual([run?.model, run?.version, run?.milli], [want.model, want.version, want.milli], `model run ${want.id}`);
+  assert.equal((await read('/api/replay?id=' + want.id)).matches, true, `replay of model run ${want.id}`);
+}
+for (const want of expected.computeRuns) {
+  const {item} = await read('/api/compute?kind=run&id=' + want.id);
+  assert.deepEqual([item?.method, item?.milli], [want.method, want.milli], `compute run ${want.id}`);
+  assert.equal(item.realm, want.byRealm ? realms[want.byRealm] : null, `runner realm of compute run ${want.id}`);
+  assert.equal((await read('/api/compute?kind=replay&id=' + want.id)).item?.matches, true, `replay of compute run ${want.id}`);
+}
+const drift = await read('/api/compute?kind=drift&id=' + expected.drift.method);
+assert.deepEqual([drift.milli, drift.current], [expected.drift.milli, expected.drift.current], 'drift');
+console.log('✓ Every recorded result, replay and drift matches the BLS extract');
 console.log(`\nRead service: http://127.0.0.1:${appPort}  (index from block ${startHeight})`);
 console.log(`Gnoweb:       http://127.0.0.1:${webPort}`);
 console.log('Signers (development only):', JSON.stringify(addresses));
+console.log('Contributor realms:', JSON.stringify({iqr: realms.iqr, report: realms.report}));
 console.log('LIVINGGRAPH_DEV_READY');

@@ -25,7 +25,7 @@ export interface PreparedCall {
 }
 
 export const actionCards: {id: ActionID; title: string; body: string; who: string}[] = [
-  {id: 'publish', title: 'Publish a dataset', body: 'Start a new series of integer observations, with its unit, source and license.', who: 'Anyone'},
+  {id: 'publish', title: 'Publish a dataset', body: 'Start a new series of up to 120 observations, with up to three decimal places, and its unit, source and license.', who: 'Anyone'},
   {id: 'revise', title: 'Revise a dataset', body: 'Append a corrected revision. Earlier ones stay readable.', who: 'Only the owner'},
   {id: 'create', title: 'Create a method', body: 'Define how a dataset is summarised: mean or peak.', who: 'Anyone'},
   {id: 'compose', title: 'Compose a method', body: 'Write a bounded program over a pinned revision, and build on published methods.', who: 'Anyone'},
@@ -49,10 +49,10 @@ export function parseSeries(raw: unknown): number[] {
   const text = String(raw ?? '').trim();
   if (!text) throw new Error('Enter at least one observation.');
   const items = text.split(/[\s,]+/).filter(Boolean);
-  if (items.length > 32) throw new Error(`${items.length} values: a revision holds at most 32.`);
+  if (items.length > 120) throw new Error(`${items.length} values: a revision holds at most 120.`);
   return items.map(item => {
-    if (!/^[-−]?\d{1,7}$/.test(item)) throw new Error(`“${item}” is not a whole number.`);
-    const n = Number(item.replace('−', '-'));
+    if (!/^[-−+]?\d{1,7}(?:\.\d{1,3})?$/.test(item)) throw new Error(`“${item}” is not a number with at most three decimal places.`);
+    const n = Number(item.replace('−', '-')) + 0;
     if (Math.abs(n) > 1e6) throw new Error(`${item} is outside ±1,000,000.`);
     return n;
   });
