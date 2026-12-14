@@ -3,10 +3,11 @@
 #   & .\scripts\release.ps1 check   -Network mainnet                  # read-only: chain, gas price, balance, realms
 #   & .\scripts\release.ps1 upload  -Network mainnet -Realm dataset   # simulate, show the cost, ask, then broadcast
 #   & .\scripts\release.ps1 demo    -Network mainnet                  # the 11 deployer calls of docs/DEMO.md
-#   & .\scripts\release.ps1 story   -Network onyx -Author <key> -Challenger <key> [-Fund 10]
-#       # deploy the core realms under gno.land/r/<deployer>/livinggraph and run the BLS story of scripts/story.mjs:
+#   & .\scripts\release.ps1 story   -Network onyx -Author <key> -Challenger <key> [-Fund 10] [-From <step>]
+#       # deploy the core realms under gno.land/r/<deployer> (flat: Onyx does not serve nested realm paths) and run the BLS story of scripts/story.mjs:
 #       # the deployer is the data steward; the author and challenger keys sign their own steps and own their
-#       # contributor realms. -Fund sends that many test GNOT from the deployer to a role below it (not on mainnet).
+#       # contributor realms. Each deployment is checked to be served before the next step. -From resumes at a step.
+#       # -Fund sends that many test GNOT from the deployer to a role below it (not on mainnet).
 #
 # -Network dev targets the local chain from scripts/dev-chain.mjs; -KeyHome points gnokey at another keybase.
 #
@@ -20,7 +21,8 @@ param(
   [string]$Address = 'g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj',
   [string]$Key = 'livinggraph-deployer',
   [string]$StageDir,
-  [string]$Subpath = 'livinggraph',
+  [string]$Subpath = '',
+  [int]$From = 1,
   [string]$Author,
   [string]$Challenger,
   [int]$Fund = 0,
@@ -166,10 +168,11 @@ try {
       $who = @{}; foreach ($role in 'steward', 'author', 'challenger') { $who[$role] = Get-KeyAddress $keys[$role] }
       if ($who.steward -ne $Address) { throw "The key $Key is $($who.steward), not the deployer $Address." }
       $stage = Join-Path $PSScriptRoot "..\.local\story-$Network-$(Get-Date -Format yyyyMMddHHmmss)"
-      $json = & node (Join-Path $PSScriptRoot 'story.mjs') --plan "$Address/$Subpath" $who.steward $who.author $who.challenger $stage
+      $core = if ($Subpath) { "$Address/$Subpath" } else { $Address }
+      $json = & node (Join-Path $PSScriptRoot 'story.mjs') --plan $core $who.steward $who.author $who.challenger $stage
       if ($LASTEXITCODE -ne 0) { throw 'Could not stage the story.' }
       $plan = ($json -join "`n") | ConvertFrom-Json
-      Write-Host "`nThe BLS story: $($plan.steps.Count) transactions on $($net.label)"
+      Write-Host "`nThe BLS story: $($plan.steps.Count) transactions on $($net.label)$(if ($From -gt 1) { ", starting at step $From" })"
       foreach ($role in 'steward', 'author', 'challenger') {
         $n = @($plan.steps | Where-Object { $_.signer -eq $role }).Count
         Write-Host ("  {0,-10} {1,-24} {2}  {3,2} transactions  balance {4}" -f $role, $keys[$role], $who[$role], $n, (Format-Gnot (Get-Balance $who[$role])))
@@ -195,12 +198,22 @@ try {
       $n = 0
       foreach ($s in $plan.steps) {
         $n++
+        if ($n -lt $From) { continue }
         Write-Host "`n[$n/$($plan.steps.Count)] $($s.label)  ($($s.signer))"
         $signer = $keys[$s.signer]
         if ($s.kind -eq 'addpkg') { $txArgs = @('addpkg', '-pkgpath', $s.pkgpath, '-pkgdir', $s.pkgdir) }
         else { $txArgs = @('call', '-pkgpath', $s.pkgpath, '-func', $s.func); foreach ($a in $s.args) { $txArgs += @('-args', [string]$a) } }
         $r = Send-Tx $s.label $txArgs $passwords[$signer] $signer
-        if (-not $r) { Write-Host "Stopped: step $n failed. Nothing after it was sent."; exit 1 }
+        if (-not $r) { Write-Host "Stopped: step $n failed. Nothing after it was sent. Resume with -From $n."; exit 1 }
+        if ($s.kind -eq 'addpkg') {
+          $served = $false
+          for ($i = 0; $i -lt 6 -and -not $served; $i++) {
+            if ($i) { Start-Sleep -Seconds 3 }
+            $served = (Invoke-Gnokey @('query', 'vm/qfile', '-data', $s.pkgpath, '-remote', $net.rpc) '') -match '\.gno'
+          }
+          if (-not $served) { Write-Host "Stopped: $($s.pkgpath) was accepted but the chain does not serve it. Nothing after it was sent."; exit 1 }
+          Write-Host '  served by the chain'
+        }
         $log += [ordered]@{step = $n; label = $s.label; role = $s.signer; signer = $who[$s.signer]; height = $r.height; hash = $r.hash}
       }
       $out = Join-Path $PSScriptRoot "..\.local\story-$Network.json"

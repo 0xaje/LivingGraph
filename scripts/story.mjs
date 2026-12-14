@@ -58,7 +58,7 @@ export const expected = {
 
 // Print the story as a transaction plan for scripts/release.ps1 story:
 //
-//   node scripts/story.mjs --plan <core namespace>/<subpath> <steward g1…> <author g1…> <challenger g1…> <new stage directory>
+//   node scripts/story.mjs --plan <core namespace>[/<subpath>] <steward g1…> <author g1…> <challenger g1…> <new stage directory>
 //
 // Stages the core realms and the contributor realms (each under its signer's namespace) and prints JSON steps:
 // {label, signer, kind: 'addpkg', pkgpath, pkgdir} or {label, signer, kind: 'call', pkgpath, func, args}.
@@ -69,8 +69,8 @@ if (process.argv[2] === '--plan') {
   const {fileURLToPath} = await import('node:url');
   const [core, steward, author, challenger, stage] = process.argv.slice(3);
   const ADDRESS = /^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/;
-  if (!/^g1[a-z0-9]{38}\/[a-z][a-z0-9_]{0,39}$/.test(core ?? '') || ![steward, author, challenger].every(a => ADDRESS.test(a ?? '')) || !stage) {
-    console.error('Usage: node scripts/story.mjs --plan <g1…/subpath> <steward> <author> <challenger> <new stage directory>');
+  if (!/^g1[a-z0-9]{38}(?:\/[a-z][a-z0-9_]{0,39})?$/.test(core ?? '') || ![steward, author, challenger].every(a => ADDRESS.test(a ?? '')) || !stage) {
+    console.error('Usage: node scripts/story.mjs --plan <g1…[/subpath]> <steward> <author> <challenger> <new stage directory>');
     process.exit(2);
   }
   const addresses = {steward, author, challenger};
@@ -82,7 +82,7 @@ if (process.argv[2] === '--plan') {
   const [namespace, subpath] = core.split('/');
   const root = path.resolve(stage);
   mkdirSync(root);
-  const cores = stageWith([namespace, path.join(root, 'core'), subpath]);
+  const cores = stageWith([namespace, path.join(root, 'core'), ...(subpath ? [subpath] : [])]);
   const realms = Object.fromEntries(cores.map(entry => [entry.path.split('/').pop(), entry.path]));
   const plan = cores.map(entry => ({label: 'Deploy ' + entry.path, signer: 'steward', kind: 'addpkg', pkgpath: entry.path, pkgdir: entry.directory}));
   for (const step of steps) {
