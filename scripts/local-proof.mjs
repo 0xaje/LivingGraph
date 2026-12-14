@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {GnoClient} from '../sdk/client.mjs';
+import {transactionID} from '../sdk/transaction-id.mjs';
 
 const chain = 'livinggraph-proof';
 const rpc = 'http://127.0.0.1:26757';
@@ -58,11 +59,16 @@ async function until(url, service, ready = async response => response.ok) {
   throw new Error('Timed out waiting for ' + url + '\n' + service.log());
 }
 
-function call(realm, name, args, signer, reject = false) {
+function call(realm, name, args, signer, reject = false, broadcastFailure = false) {
   return key(['maketx', 'call', '-home', keys, '-remote', rpc, '-chainid', chain,
+    ...(broadcastFailure ? ['-simulate', 'skip'] : []),
     '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '20000000',
     '-pkgpath', realm, '-func', name, ...args.flatMap(value => ['-args', String(value)]), signer],
   password + '\n', reject);
+}
+
+function hashFrom(receipt) {
+  return transactionID(receipt.match(/^TX HASH:\s*(\S+)\s*$/m)?.[1]).hex;
 }
 
 try {
@@ -74,6 +80,9 @@ try {
   const signerLine = key(['list', '-home', keys]).split('\n').find(line => /\bnoor\b/.test(line));
   const signer = signerLine?.match(/\bg1[023456789acdefghjklmnpqrstuvwxyz]{38}\b/)?.[0];
   assert.ok(signer, 'The local deployer address was not found.');
+  const samLine = key(['list', '-home', keys]).split('\n').find(line => /\bsam\b/.test(line));
+  const samSigner = samLine?.match(/\bg1[023456789acdefghjklmnpqrstuvwxyz]{38}\b/)?.[0];
+  assert.ok(samSigner, 'The second local signer address was not found.');
   const isolated = path.join(home, 'node-workspace');
   await mkdir(isolated);
   await writeFile(path.join(isolated, 'gnowork.toml'), '# No genesis application packages.\n');
@@ -157,9 +166,47 @@ try {
   const native = await fetch(gnoweb + modelRealm.slice(8));
   assert.equal(native.status, 200);
   assert.match(await native.text(), /LivingGraph models/);
+  const baselineHash = hashFrom(transactions.find(entry => entry.label === 'Record baseline v1').receipt);
+  const lookup = hash => fetch(explorer + '/api/transaction?' + new URLSearchParams({hash}));
+  const confirmedResponse = await lookup(baselineHash);
+  assert.equal(confirmedResponse.status, 200, await confirmedResponse.clone().text());
+  const confirmed = await confirmedResponse.json();
+  assert.equal(confirmed.status, 'confirmed');
+  assert.equal(confirmed.hash, baselineHash);
+  assert.ok(confirmed.height > 0);
+  assert.ok(confirmed.events.some(event => event.type === 'ExecutionRecorded' && event.run === '1' &&
+    event.realm === modelRealm && event.version === '1'));
+  const absent = await lookup('00'.repeat(32));
+  assert.deepEqual(await absent.json(), {chain, hash: '00'.repeat(32), status: 'not-found'});
+  assert.equal((await lookup('wrong')).status, 400);
+  const failed = call(datasetRealm, 'Publish', ['rainfall', 0, '1'], 'noor', true, true);
+  const failureResponse = await lookup(hashFrom(failed));
+  assert.equal(failureResponse.status, 200, await failureResponse.clone().text());
+  const failure = await failureResponse.json();
+  assert.equal(failure.status, 'failed');
+  assert.equal(failure.failure, 'Check the dataset owner and expected current version.');
+  assert.equal(failure.events.length, 0);
+
+  const wallet = {chain, rpc, failureHash: failure.hash, realms: {dataset: datasetRealm, model: modelRealm},
+    accounts: {noor: signer, sam: samSigner}, sign: (request, actor) => {
+      const message = request.messages[0];
+      assert.equal(request.messages.length, 1);
+      assert.deepEqual(request.networkInfo, {chainId: chain, rpcUrl: rpc});
+      assert.equal(message.type, '/vm.m_call');
+      const {func, caller, pkg_path: realm, args, send} = message.value;
+      assert.equal(send, '');
+      assert.equal(caller, actor === 'noor' ? signer : samSigner);
+      assert.ok((realm === datasetRealm && func === 'Publish') ||
+        (realm === modelRealm && ['Create', 'Fork', 'Record'].includes(func)));
+      const receipt = call(realm, func, args, actor);
+      const hash = hashFrom(receipt);
+      transactions.push({label: 'Browser wallet fixture · ' + func, receipt});
+      return hash;
+    }};
   const browser = process.env.LIVINGGRAPH_BROWSER_EXECUTABLE ?
-    await (await import('./browser-proof.mjs')).checkBrowser(explorer) : undefined;
-  console.log(JSON.stringify({chain, transactions, graph, replay, browser, rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
+    await (await import('./browser-proof.mjs')).checkBrowser(explorer, wallet) : undefined;
+  console.log(JSON.stringify({chain, transactions, graph, replay, tracking: {confirmed, failure}, browser,
+    rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
 } finally {
   for (const child of children) child.kill();
   if (path.dirname(home) === temp && path.basename(home).startsWith('livinggraph-proof-')) {

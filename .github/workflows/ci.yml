@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,10 @@ jobs:
       - run: |
           export GNOROOT="$GITHUB_WORKSPACE/gno"
           export GNO_BIN="$RUNNER_TEMP"
+          LIVINGGRAPH_BROWSER_EXECUTABLE="$(command -v google-chrome)"
+          export LIVINGGRAPH_BROWSER_EXECUTABLE
           "$RUNNER_TEMP/gno" test -v ./chain/dataset ./chain/model
+          npm ci
           npm test
           npm run check
           node scripts/local-proof.mjs

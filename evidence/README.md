@@ -9,3 +9,9 @@
 - The public mainnet RPC reported gnoland-1 at height 2266571. The read-only preflight did not find readable source at the example LivingGraph paths. Mainnet package uploads, activation and wallet interactions are pending. The public Onyx RPC reported onyx-1. [Shared deployment manifest](deployment.json)
 
 The [signed local receipts](local-proof.json) include local transaction hashes, events and observed graph results. They cannot be queried on a public explorer. Use the local-proof script to repeat the run against fresh state.
+
+## Wallet and receipt verification · December 14, 2026
+
+- Seven SDK and wallet adapter tests passed. In Chromium, the Adena provider fixture forwarded seven approved demo requests to two disposable gnokey signers on the real local chain. Wrong-network requests, rejection and an account change after review were exercised.
+- The tracker displayed an actual failed commit and a confirmed execution, linked the execution event to the pinned run, and rechecked a shared receipt after reload. The local SDK also exercised an unknown transaction hash. [Wallet proof and receipts](wallet-proof.json)
+- A read-only check verified a pre-existing receipt on gnoland-1 at block 2267008 against the SHA-256 hash of its raw transaction. The check sent no mainnet transactions. The actual extension approval and funded demo remain release gates.

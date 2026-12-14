@@ -13,6 +13,7 @@ Mainnet is the Gnome Tavern judging target. Continue to run disposable proofs on
 ## Mainnet verification
 
 - Confirm both native Gnoweb pages render at their exact package paths.
-- With independent authorized accounts, publish dataset v1, create the baseline model, record a v1 execution, append v2, record the latest and a same-version fork, and verify replay. Any funded transaction, including demo transactions, requires the owner's authorization.
-- Configure the explorer to use the same RPC, exact realm paths, mainnet chain and Gnoweb base. Check graph reads, links and Gno replay. Page publication or a DoraHacks submission is a separate owner decision.
+- Configure the explorer with `LIVINGGRAPH_CHAIN_ID=gnoland-1`, the explicit mainnet RPC, both deployed realm paths and `LIVINGGRAPH_GNOWEB_URL=https://gno.land`. Check graph reads, links and Gno replay. A local browser origin suffices for rehearsal. Page publication or a DoraHacks submission is a separate owner decision.
+- Prepare two distinct authorized Adena accounts with enough spendable GNOT for their approved calls and storage. Use **Contribute** to publish dataset v1, create the baseline model, record a v1 execution, append v2, and record the latest and a same-version fork. Switch and reconnect Adena when changing authors. Verify the historical replay and same-version comparison. See [wallet signing](WALLET.md).
+- Use **Track hash** to look up the package upload receipts from gnokey. Confirm the hash and block for each demo action. Follow the recorded-run link from its execution event.
 - Add receipts to the deployment manifest and confirm the documented transaction links. The [demo](DEMO.md) supplies the expected storyline and results.

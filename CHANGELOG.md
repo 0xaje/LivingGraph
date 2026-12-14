@@ -7,3 +7,5 @@
 - Added a read-only explorer and native Gnoweb workflows.
 - Added exact contribution links and read-only replay in the Gno model realm.
 - Added a read-only mainnet preflight and verified both signed package uploads on a disposable local chain.
+- Added an Adena contribution workspace with account and chain checks before signing.
+- Added committed, failed and pending transaction states, shareable receipts, and links from recorded execution events to their runs.
