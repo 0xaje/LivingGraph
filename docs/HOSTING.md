@@ -48,6 +48,8 @@ The public site is the Next.js app in `web/`. It is the only process that should
 
 ## Recommended public setup at no cost: Vercel and Render
 
+This is the setup behind the public site: https://livinggraph.vercel.app (web app) and https://livinggraph-read.onrender.com (read service, Onyx).
+
 The two processes need different hosts. The web app suits Vercel's free Hobby plan: Next.js, a CDN, preview deployments and no lasting state. The read service does not suit Vercel. It runs continuously and indexes every block into a SQLite file. Render's free plan runs the repository's `Dockerfile` without a card, but it has two limits. It sleeps after 15 minutes without requests, and its disk does not survive a restart. The setup below works around both. A paid host with a volume, such as Railway, Fly.io or a VM, runs the same image with `/data` mounted and needs no workaround.
 
 **Read service on Render (free)**

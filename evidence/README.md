@@ -91,3 +91,15 @@ The repository documents were checked against the code, the web app's labels and
 
 Measured from a home connection on Windows 11 with Node 26.14.0, rebuilding the Onyx index from an empty file at start height 1,852,586. Each RPC request took 0.7 to 1.0 s. Before the change, the index scanned 12 blocks per 5-second timer tick, about 134 blocks a minute. With continuous scanning while behind, 19-block windows and no redundant status requests, it reached the head (1,854,622, 2,036 blocks) in 366 s with `state: current`. Afterwards, run proofs 1 to 4 and discovery for the second account answered from the rebuilt index. `npm test` passed 37 of 37.
 
+## Public hosting · 2026-12-14
+
+Both services are on free plans with no card. The read service runs from `render.yaml` at commit `30f85fe` as `livinggraph-read` on Render's free plan: https://livinggraph-read.onrender.com, chain `onyx-1`, start height 1,852,586. The web app runs from `web/` on Vercel's Hobby plan as project `livinggraph`: https://livinggraph.vercel.app, with `LIVINGGRAPH_API_URL` set to the Render URL and `LIVINGGRAPH_PUBLIC_URL` set to the Vercel origin. An UptimeRobot free monitor requests `/healthz` every 5 minutes.
+
+Checked from Windows 11 with PowerShell `Invoke-WebRequest` and the desktop app's built-in browser:
+
+- `/healthz` 200, `/readyz` 200 `ready` with index `current` and lag 0 (indexed through 1,855,105), `/metrics` 404 without the token.
+- Every web route answered 200: home, records, atlas, compare, receipts, status, developers, methodology, security, about, workspace, privacy, record pages for runs 1 and 4, composed run 1, the `rainfall` dataset and revision 2, both models, both composed methods, the second account's profile, a transaction receipt and the embed. An unknown path answered 404.
+- Run 4 replayed in Gno from the live page: "48.000 · matches the record", with no console errors. `/api/replay?id=4` returned `matches: true`.
+- `/api/run-proof?id=4` from the live site (2,294 bytes) verified offline with `scripts/verify-run-proof.mjs`: run 4, 48,000 milli, hash `1750A01D…`.
+- Share metadata points to `https://livinggraph.vercel.app`, with no `localhost` references.
+- Single requests while warm: read service 0.35 to 1.1 s, web pages 1.5 to 2.9 s, proxied API 0.4 s. These are not load measurements.
