@@ -77,8 +77,11 @@ function Send-Tx([string]$label, [string[]]$txArgs, [string]$password, [string]$
   $storage = 0; $sf = [regex]::Match($sim, 'STORAGE FEE:\s*(\d+)ugnot'); if ($sf.Success) { $storage = [int64]$sf.Groups[1].Value }
   $wanted = [int64][math]::Ceiling($used * 1.25)
   $fee = [int64][math]::Ceiling($wanted * $price.ugnot / $price.gas * 1.1) + 1
-  $deposit = [int64][math]::Max(1000, [math]::Ceiling($storage * 1.2))
-  Write-Host ("  simulated: gas {0:N0}, fee {1}, storage deposit {2}" -f $used, (Format-Gnot $fee), (Format-Gnot $storage))
+  # The deposit is a ceiling: the chain charges only the storage actually used. Some nodes (Onyx) do not report the
+  # storage fee in a simulation, and a deploy sent with too small a ceiling was accepted without storing the package.
+  $floor = if ($txArgs[0] -eq 'addpkg') { 10000000 } else { 3000000 }
+  $deposit = [int64][math]::Max($floor, [math]::Ceiling($storage * 1.2))
+  Write-Host ("  simulated: gas {0:N0}, fee {1}, storage deposit {2}, deposit ceiling {3}" -f $used, (Format-Gnot $fee), (Format-Gnot $storage), (Format-Gnot $deposit))
   $out = Invoke-Gnokey (@('maketx') + $txArgs + @('-gas-fee', "${fee}ugnot", '-gas-wanted', "$wanted", '-max-deposit', "${deposit}ugnot", '-broadcast', '-simulate', 'skip') + $common) "$password`n"
   if ($out -notmatch 'OK!') { Write-Host "  Broadcast failed:`n$out"; return $false }
   $out -split "`n" | Where-Object { $_ -match '^(HEIGHT|TX HASH|GAS USED|TOTAL TX COST)' } | ForEach-Object { Write-Host "  $($_.Trim())" }
