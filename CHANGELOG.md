@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added strict hosted startup, archive preflight, readiness budgets, and private Prometheus metrics.
+- Added live SQLite backups and an offline restore rehearsal for saved proofs and receipts.
+- Extended CI to cover all three realm test suites and publish commit-linked evidence. Documented the read API in OpenAPI and added a runnable proof example.
 - Bounded RPC response bytes and concurrent reads, shared identical in-flight RPC requests, made committed receipt parsing fail closed on malformed LivingGraph events, and batched index block metadata reads.
 - Optimized sparse discovery prefixes on the persistent index while preserving pagination and deduplication.
 - Added a repeatable loopback backend load suite, including discovery over a synthetic 100,000-event index.

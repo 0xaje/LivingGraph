@@ -10,6 +10,8 @@ For a full backend deploy, set `LIVINGGRAPH_INDEX_START_HEIGHT` to the block of 
 
 ## API
 
+The [OpenAPI contract](openapi.json) covers the existing read paths. `node examples/inspect-run.mjs <origin> <run-id>` reads a proof, verifies it offline and checks the independent receipt response for the same chain and realm. Use `--kind compute-run` for a composed run.
+
 | Endpoint | Behaviour |
 | --- | --- |
 | `/healthz` | Process liveness. |
@@ -43,7 +45,7 @@ Save the composed receipt hash. Reproduce through `/api/compute` and download th
 
 ## Recovery and scale
 
-Run a single scanner for a given SQLite file. The file belongs to one exact chain, realm set and starting height. Keep the database on a local persistent volume. To back it up, snapshot a stopped service or use a SQLite-aware backup with WAL support. To rebuild, choose a new empty database path and point the service at an archive-capable node for the original start height. Keep the old file until the new index catches up and proof hashes match. A mismatched checkpoint halts advancement and leaves saved proof readable. Investigate the node and chain before switching files.
+Run a single scanner for a given SQLite file. The file belongs to one exact chain, realm set and starting height. The [hosted backend runbook](HOSTING.md) covers strict startup, archive preflight, metrics, live snapshot, offline recovery and rebuild.
 
 Monitor checkpoint age, block lag, RPC errors, request latency and service saturation. The checked-in rehearsal proves correctness and recovery under a disposable workload. Multi-region service, sustained production load, independent inclusion verification, arbitrary compatible module dispatch and richer data types require their own test and deployment work. The program rejects incompatible declared units. It cannot establish whether an input was measured correctly or labelled truthfully.
 

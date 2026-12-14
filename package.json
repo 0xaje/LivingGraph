@@ -8,6 +8,9 @@
   },
   "scripts": {
     "start": "node app/server.mjs",
+    "start:hosted": "node scripts/start-hosted.mjs",
+    "preflight:hosting": "node scripts/check-hosting.mjs",
+    "backup:index": "node scripts/backup-index.mjs",
     "test": "node --test",
     "check": "node --check app/server.mjs && node --check app/public/explorer.mjs && node --check app/public/story.mjs"
   },

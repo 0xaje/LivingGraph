@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {GnoClient, datasetID, integer, objectID} from '../sdk/client.mjs';
 import {computeRead} from '../sdk/compute.mjs';
 import {proofInput} from '../sdk/evidence.mjs';
+import {hostedConfig} from '../sdk/hosting.mjs';
+import {serviceMetrics} from '../sdk/service-metrics.mjs';
 import {transactionID} from '../sdk/transaction-id.mjs';
 
 const datasetRealm = process.env.LIVINGGRAPH_DATASET_REALM ?? 'gno.land/r/livinggraph/dataset';
@@ -12,32 +14,47 @@ const gnoweb = new URL(process.env.LIVINGGRAPH_GNOWEB_URL ?? 'http://127.0.0.1:8
 if (!['http:', 'https:'].includes(gnoweb.protocol) || gnoweb.username || gnoweb.password) {
   throw new Error('Set a public HTTP or HTTPS Gnoweb URL.');
 }
-const client = new GnoClient({
+const hosted = process.env.LIVINGGRAPH_HOSTED === '1';
+const configuration = hosted ? await hostedConfig() : null;
+const client = configuration?.client ?? new GnoClient({
   datasetRealm, modelRealm, computeRealm,
   rpc: process.env.LIVINGGRAPH_RPC_URL ?? 'http://127.0.0.1:26657',
   chain: process.env.LIVINGGRAPH_CHAIN_ID ?? 'dev',
   maxConcurrent: process.env.LIVINGGRAPH_RPC_CONCURRENCY,
   blockMaxBytes: process.env.LIVINGGRAPH_RPC_BLOCK_MAX_BYTES,
 });
-const indexFile = process.env.LIVINGGRAPH_INDEX_DB;
+const indexFile = configuration?.file ?? process.env.LIVINGGRAPH_INDEX_DB;
 const indexStart = process.env.LIVINGGRAPH_INDEX_START_HEIGHT;
+const maxReadRequests = integer(process.env.LIVINGGRAPH_READ_CONCURRENCY ?? '32', 1, 256);
+const maxIndexLag = integer(process.env.LIVINGGRAPH_READY_INDEX_LAG ?? '12', 0, 10000);
+const maxCheckAge = integer(process.env.LIVINGGRAPH_READY_CHECK_SECONDS ?? '30', 5, 3600);
+const listenPort = integer(process.env.PORT ?? '4173', 1, 65535);
 if (Boolean(indexFile) !== Boolean(indexStart)) throw new Error('Set both LIVINGGRAPH_INDEX_DB and LIVINGGRAPH_INDEX_START_HEIGHT.');
-const index = indexFile ? (await import('../sdk/index-store.mjs')).openIndex(indexFile, client, integer(indexStart, 1)) : null;
+const index = indexFile ? (await import('../sdk/index-store.mjs')).openIndex(indexFile, client,
+  configuration?.startHeight ?? integer(indexStart, 1)) : null;
 let syncError = false;
+let syncErrors = 0;
+let syncing = false;
 async function syncIndex() {
+  if (syncing) return;
+  syncing = true;
   try {
     await index.sync();
     syncError = false;
   } catch (error) {
+    syncErrors++;
     if (!syncError) console.error('LivingGraph index could not advance:', error.message);
     syncError = true;
+  } finally {
+    syncing = false;
   }
 }
 const indexTimer = index ? setInterval(syncIndex, 5000) : null;
 if (index) void syncIndex();
 
-const maxReadRequests = integer(process.env.LIVINGGRAPH_READ_CONCURRENCY ?? '32', 1, 256);
 let inFlight = 0;
+let overloads = 0;
+const metrics = hosted ? serviceMetrics() : null;
 
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
@@ -74,6 +91,14 @@ const server = createServer({headersTimeout: 10000, requestTimeout: 15000, conne
   } catch {
     return json(res, 400, {error: 'Invalid request URL.'});
   }
+  if (metrics && url.pathname === '/metrics') {
+    let payload;
+    try { payload = metrics.render({inFlight, overloads, syncErrors, index: index.status()}); }
+    catch { return json(res, 503, {error: 'The metrics snapshot is unavailable.'}); }
+    res.writeHead(200, {'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'});
+    return res.end(payload);
+  }
+  metrics?.observe(res);
   const asset = assets.get(url.pathname);
   if (asset) {
     try {
@@ -91,6 +116,7 @@ const server = createServer({headersTimeout: 10000, requestTimeout: 15000, conne
   }
   if (url.pathname === '/healthz') return json(res, 200, {status: 'alive'});
   if (inFlight >= maxReadRequests) {
+    overloads++;
     res.setHeader('Retry-After', '2');
     return json(res, 503, {error: 'The read service is busy. Try again shortly.'});
   }
@@ -109,13 +135,15 @@ const server = createServer({headersTimeout: 10000, requestTimeout: 15000, conne
 
 async function readAPI(url, res) {
   if (url.pathname === '/readyz') {
-    const state = index?.status() ?? {state: 'disabled'};
     try {
       const [{height}] = await Promise.all([client.graph(), computeRealm ? computeRead(client, 'methods', 0) : null]);
-      const ready = ['current', 'disabled'].includes(state.state);
+      const state = index?.status() ?? {state: 'disabled'};
+      const ready = hosted ? ['current', 'catching-up'].includes(state.state) && state.indexedThrough >= state.startHeight &&
+        height - state.indexedThrough <= maxIndexLag && Date.now() - Date.parse(state.checkedAt) <= maxCheckAge * 1000 :
+        ['current', 'disabled'].includes(state.state);
       return json(res, ready ? 200 : 503, {status: ready ? 'ready' : 'index-not-current', chain: client.chain, height, index: state});
     } catch {
-      return json(res, 503, {status: 'realms-unavailable', chain: client.chain, index: state});
+      return json(res, 503, {status: 'realms-unavailable', chain: client.chain, index: index?.status() ?? {state: 'disabled'}});
     }
   }
   if (url.pathname === '/api/index/status') return json(res, 200, index?.status() ?? {state: 'disabled'});
@@ -257,8 +285,8 @@ async function readAPI(url, res) {
   }
   return json(res, 404, {error: 'Page unavailable.'});
 }
-server.listen(integer(process.env.PORT ?? '4173', 1, 65535), process.env.HOST ?? '127.0.0.1', () => {
-  console.info('LivingGraph explorer is listening on port %s.', process.env.PORT ?? '4173');
+server.listen(listenPort, process.env.HOST ?? '127.0.0.1', () => {
+  console.info('LivingGraph explorer is listening on port %s.', listenPort);
 });
 function shutdown() {
   if (indexTimer) clearInterval(indexTimer);

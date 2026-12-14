@@ -46,3 +46,5 @@ Start with `GET /api/collection?kind=run`. The other kinds are `dataset` and `mo
 Use `/api/revision` with the exact version or `/api/replay` with the recorded run ID to read or reproduce an immutable result. Custom realm queries on the local RPC returned newer state for an old block request, so the API does not expose a general as-of-block view. `/api/graph` remains the first-page overview.
 
 Enable the compute realm and persistent index for composed methods, discovery, dataset manifests, portable proof, readiness and recovery. See the [backend API and operator guide](docs/BACKEND.md).
+
+For a long-running host, follow the [hosted backend runbook](docs/HOSTING.md). CI publishes commit-linked verification evidence from the signed hosted rehearsal. The [OpenAPI contract](docs/openapi.json) and `examples/inspect-run.mjs` are available for integrations.

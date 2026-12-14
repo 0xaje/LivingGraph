@@ -8,6 +8,8 @@ The backend supports immutable revision documentation, unit checks for contribut
 
 The backend passed loopback load and defensive checks, including discovery over a synthetic 100,000-event index, overload recovery, response-size limits, and strict receipt validation. [Measured local results](evidence/README.md)
 
+Hosted mode now requires the complete deployment configuration and has an archive preflight, readiness budgets, private metrics, and a tested SQLite backup and restore path. CI runs the three Gno unit suites and publishes commit-linked rehearsal evidence. [Host and restore the backend](docs/HOSTING.md)
+
 ## Release gates
 
 1. Mainnet is the judging target. The public RPC reported gnoland-1 and verified a pre-existing mainnet receipt in a read-only check. Deployment and the real Adena popup rehearsal await the funded deployer, second demo account and namespace. See [the mainnet runbook](docs/MAINNET.md).

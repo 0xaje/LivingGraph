@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {promisify} from 'node:util';
 import {execFile, spawn, spawnSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {mkdir, mkdtemp, realpath, rm, writeFile} from 'node:fs/promises';
@@ -10,6 +12,8 @@ import {inspectDeployment} from '../sdk/deployment.mjs';
 import {transactionID} from '../sdk/transaction-id.mjs';
 import {openIndex} from '../sdk/index-store.mjs';
 import {verifyProof} from '../sdk/evidence.mjs';
+import {hostedConfig, preflightHosting} from '../sdk/hosting.mjs';
+import {backupIndex} from '../sdk/index-backup.mjs';
 
 const chain = 'livinggraph-proof';
 const port = (name, fallback) => integer(process.env[name] ?? fallback, 1024, 65535);
@@ -173,10 +177,14 @@ try {
 
   const indexFile = path.join(home, 'evidence.sqlite');
   stage = 'verify read service and native Gnoweb';
-  const server = launch(process.execPath, ['app/server.mjs'], {...process.env,
+  const serviceEnv = {...process.env,
     HOST: '127.0.0.1', PORT: String(appPort), LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_GNOWEB_URL: gnoweb,
     LIVINGGRAPH_DATASET_REALM: datasetRealm, LIVINGGRAPH_MODEL_REALM: modelRealm, LIVINGGRAPH_COMPUTE_REALM: computeRealm,
-    LIVINGGRAPH_INDEX_DB: indexFile, LIVINGGRAPH_INDEX_START_HEIGHT: '3'});
+    LIVINGGRAPH_INDEX_DB: indexFile, LIVINGGRAPH_INDEX_START_HEIGHT: '3'};
+  const hostingPreflight = await preflightHosting(await hostedConfig(serviceEnv), {staged: staging});
+  assert.equal(hostingPreflight.stagedSourceVerified, true);
+  assert.equal(hostingPreflight.indexStartHeight, 3);
+  const server = launch(process.execPath, ['scripts/start-hosted.mjs'], serviceEnv);
   const shell = await until(explorer, server);
   assert.match(await shell.text(), /id="story-instrument"/);
   const response = await fetch(explorer + '/api/graph');
@@ -228,6 +236,10 @@ try {
   const indexReady = await until(explorer + '/api/index/status', server, async response => (await response.clone().json()).state === 'current');
   const indexStatus = await indexReady.json();
   assert.equal(indexStatus.startHeight, 3);
+  await until(explorer + '/readyz', server);
+  const metrics = await fetch(explorer + '/metrics');
+  assert.equal(metrics.status, 200);
+  assert.match(await metrics.text(), /livinggraph_index_checkpoint \d+/);
   const discovered = await fetch(explorer + '/api/discovery?kind=run&q=rainfall&limit=2').then(response => response.json());
   assert.deepEqual(discovered.items.map(item => item.id), ['3', '2']);
   const earlier = await fetch(explorer + `/api/discovery?kind=run&q=rainfall&limit=2&before=${discovered.nextBefore}`).then(response => response.json());
@@ -255,6 +267,9 @@ try {
   assert.deepEqual(computeProof.methods.map(method => method.id), ['change-in-mean', 'initial-mean']);
   assert.equal(verifyProof(portable).milli, 20000);
   assert.equal(verifyProof(computeProof).milli, 16000);
+  const inspected = await promisify(execFile)(process.execPath, ['examples/inspect-run.mjs', explorer, '1', '--kind', 'compute-run'],
+    {encoding: 'utf8', timeout: 15000, windowsHide: true});
+  assert.equal(JSON.parse(inspected.stdout).hash, computeProof.transaction.hash);
   const tampered = structuredClone(computeProof);
   tampered.inputs[0].values[0]++;
   assert.throws(() => verifyProof(tampered), /digest/);
@@ -297,21 +312,38 @@ try {
     await (await import('./browser-proof.mjs')).checkBrowser(explorer, wallet) : undefined;
   await record('Publish dataset named list', datasetRealm, 'Publish', ['list', 0, '4,5,6'], 'noor');
   assert.deepEqual(await client.revision('list', 1, await client.status()), {id: 'list', version: 1, values: [4, 5, 6]});
-  stage = 'verify proof and receipt during RPC outage';
+  stage = 'back up the live index and verify its restored service during RPC outage';
+  const snapshot = path.join(home, 'evidence-backup.sqlite');
+  const restoredFile = path.join(home, 'evidence-restored.sqlite');
+  const backup = await backupIndex(indexFile, snapshot);
+  await assert.rejects(backupIndex(indexFile, snapshot), {code: 'EEXIST'});
+  const restored = await backupIndex(snapshot, restoredFile);
+  assert.deepEqual(restored.checkpoint, backup.checkpoint);
+  assert.equal(backup.chain, chain);
   node.child.kill();
   await until(explorer + '/api/index/status', server, async response => (await response.clone().json()).state === 'degraded');
   assert.deepEqual(await fetch(explorer + '/api/run-proof?id=1').then(response => response.json()), portable);
   const savedReceipt = await lookup(baselineHash);
   assert.equal((await savedReceipt.json()).source, 'saved-index');
-  const reopened = openIndex(indexFile, client, 3);
+  const reopened = openIndex(restoredFile, client, 3);
   try {
     assert.deepEqual(reopened.proof(1, 'compute-run'), computeProof);
     assert.equal(reopened.receipt(baselineHash).status, 'confirmed');
   } finally {
     await reopened.close();
   }
+  const closed = once(server.child, 'close');
+  server.child.kill();
+  await closed;
+  const restart = launch(process.execPath, ['scripts/start-hosted.mjs'], {...serviceEnv, LIVINGGRAPH_INDEX_DB: restoredFile});
+  await until(explorer + '/healthz', restart);
+  const restoredProof = await fetch(explorer + '/api/run-proof?kind=compute-run&id=1').then(response => response.json());
+  assert.deepEqual(restoredProof, computeProof);
+  assert.equal((await lookup(baselineHash).then(response => response.json())).source, 'saved-index');
+  assert.equal((await fetch(explorer + '/readyz')).status, 503);
   console.log(JSON.stringify({chain, transactions, graph, replay, tracking: {confirmed, failure}, browser,
     deploymentCheck: deployed, stablePage: {ceiling: page.ceiling, runs: page.items.map(item => item.id)},
+    hosting: {preflight: hostingPreflight, backup, restored: true, readyWithoutRPC: false},
     load, indexProof: {indexedThrough: indexStatus.indexedThrough, run: portable.run.id, receipt: portable.transaction.hash,
       computeMilli: computeProof.run.milli, servedDuringOutage: true, reopened: true},
     rejected: ['foreign publisher', 'stale version', 'out-of-range observation']}, null, 2));
