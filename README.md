@@ -4,6 +4,25 @@ Follow a result to the independently owned datasets and methods that produced it
 
 The realms are deployed and the full demonstration is recorded on the Onyx testnet, including signatures from the real Adena extension. The public site is https://livinggraph.vercel.app. See the [evidence](evidence/README.md). The product frontend is the Next.js app in `web/`. The original static explorer in `app/public` remains for the signed local proof and parity with native Gnoweb.
 
+## Judge in five minutes
+
+1. Open https://livinggraph.vercel.app. No wallet is needed to read anything.
+2. Open the featured record and press **Replay in Gno**. The realm recomputes the result from the revision it pinned and says whether it matches.
+3. Press **Reproduce in browser** for the same arithmetic in your browser, then **Download proof** and drop the file into the verifier on [the evidence page](https://livinggraph.vercel.app/evidence#verify). Nothing is uploaded.
+4. On a record whose data was revised later, read **Since this run**: what the same immutable method gives on the latest revision, read live without recording. The embeddable badge carries the same line.
+5. Open [the developers page](https://livinggraph.vercel.app/developers#operators) for the operator registry, the drift reads and the APIs.
+
+To see the full story with official data on your own machine, run `node scripts/dev-chain.mjs` (below). It republishes the U.S. Bureau of Labor Statistics 2025 benchmark revision of payroll employment ([extract and provenance](examples/data/bls-ces-benchmark-2025.json)) through three separate accounts, a living report realm and an operator written in Gno, then checks every recorded result, replay and drift against the extract.
+
+## Why a chain
+
+- **Revisions cannot be rewritten.** A correction appends a revision signed by the dataset's owner. Earlier revisions stay readable at the same address, so a figure can always be traced to the exact numbers it read. A database administrator could edit them; here nobody can, including us.
+- **The replay does not depend on us.** Results are recomputed by Gno code anyone can read, executed by the chain, not by the LivingGraph servers. The read service and website are conveniences. Gnoweb and gnokey reach the same records without them.
+- **Other programs can build on a record.** A realm can cite a result, record runs in its own name, or register an operator that becomes part of the method language, all with authority taken from the immediate caller. `chain/contrib/report` and `chain/contrib/iqr` are two such realms.
+- **Authorship is a signature.** Who published the data, who wrote the method and who challenged it are accounts, not form fields.
+
+What the chain does not do: it does not prove that the observations were measured well, or that a statistic is the right one to use. See [the methodology](https://livinggraph.vercel.app/methodology).
+
 ## Run the read service and original explorer
 
 You need Node.js 22.13 or newer plus the pinned [Gno v1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) tools. The Gno source checkout supplies standard libraries when the binary is built from source. Set GNOROOT to that checkout in this configuration.
@@ -11,7 +30,7 @@ You need Node.js 22.13 or newer plus the pinned [Gno v1.8.1](https://github.com/
 From the repository root, run the Gno devnet and the web service in separate terminals.
 
 ```sh
-gnodev local -no-watch ./chain/dataset ./chain/model ./chain/compute
+gnodev local -no-watch ./chain/dataset ./chain/model ./chain/compute ./chain/contrib/iqr ./chain/contrib/report
 npm start
 ```
 
@@ -23,7 +42,7 @@ The original explorer opens a connected execution trail from recorded Gno result
 
 The product frontend in `web/` is a Next.js 16 app that reads the chain through the read service and never holds a key. See [ADR 0004](docs/adr/0004-next-frontend.md).
 
-Start a persistent development chain seeded with the reference story (three realms, two disposable signers, read service and evidence index on port 4174), then the app on port 3000:
+Start a persistent development chain seeded with the reference story (three core realms and two contributor realms, official BLS data, three disposable signers, read service and evidence index on port 4174), then the app on port 3000. The script fails if any recorded result, replay or drift differs from the values computed from the extract.
 
 ```sh
 GNO_BIN=/path/to/gno/binaries LIVINGGRAPH_DEV_APP_PORT=4174 node scripts/dev-chain.mjs
@@ -35,7 +54,7 @@ Set `LIVINGGRAPH_API_URL=http://127.0.0.1:4174` and `LIVINGGRAPH_PUBLIC_URL=http
 ## Verify
 
 ```sh
-gno test -v ./chain/dataset ./chain/model ./chain/compute
+gno test -v ./chain/dataset ./chain/model ./chain/compute ./chain/contrib/iqr ./chain/contrib/report
 npm test
 npm run check
 npm --prefix web test
@@ -46,7 +65,7 @@ LIVINGGRAPH_BROWSER_EXECUTABLE=/path/to/chrome node web/scripts/ui-sweep.mjs htt
 
 The web tests cover the browser arithmetic port, wallet actions, contribution validation and previews, comparison verdicts and the in-browser proof verifier against real proofs. The UI sweep loads every route at 360, 768 and 1440 px in both themes with reduced motion, and fails on sideways scrolling, clipped content, page errors or axe WCAG 2.2 AA violations. It needs the development chain and app running.
 
-The Gno tests cover immutable versioning, input identifiers, cross-realm computation, fork lineage and historical reproduction. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md) and the [mainnet runbook](docs/MAINNET.md). On Windows, `scripts/release.ps1` checks a network and sends simulated, priced and confirmed uploads and calls with gnokey.
+The Gno tests cover immutable versioning, integer and decimal series, input identifiers, cross-realm computation, series instructions, realm operators and realm runners, drift, fork lineage and historical reproduction. Filetests check the refusals that cross a realm boundary. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md) and the [mainnet runbook](docs/MAINNET.md). On Windows, `scripts/release.ps1` checks a network and sends simulated, priced and confirmed uploads and calls with gnokey.
 
 ## Run the signed integration proof
 

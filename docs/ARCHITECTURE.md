@@ -10,6 +10,8 @@ Gnoweb calls each realm's Render function. The v1 machine routes are read-only, 
 
 The product frontend is a Next.js app in `web/`. It reads only through the read service, behind a same-origin allow-listed proxy. It renders every object server-side with a permalink and share image, and it recomputes results and verifies proofs in the browser. It holds no keys: contributions are fixed realm calls signed in Adena. See [ADR 0004](adr/0004-next-frontend.md).
 
+Revisions may be decimal (`decimal-series/2`, three places, 120 observations), and composed methods may use the series instructions of `bounded-stack/2` or call an operator that another realm registered (`x:<name>`). Realms may record runs in their own name, so reports and other programs can cite results. Drift reads what an immutable method gives on the latest revision without recording. Every addition is versioned beside the existing schemas, protocols and digests, which are unchanged. See [ADR 0005](adr/0005-decimal-series-and-realm-operators.md).
+
 ## Mature protocol
 
 The current backend adds a separate bounded compute protocol and a durable read projection. The original two-realm contract remains supported. See the [backend guide](BACKEND.md) and [ADR 0003](adr/0003-projected-evidence-and-bounded-compute.md) for the implemented interfaces, limits, and evidence model. The remaining designs below describe the mature protocol.

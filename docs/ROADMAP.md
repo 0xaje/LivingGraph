@@ -25,15 +25,15 @@ On the Onyx testnet the full loop works with real signatures. Owned and document
 
 ## Phase 2 · Richer data and methods
 
-- **More data shapes.** Versioned schemas beyond `integer-series/1`: decimal scales, timestamped series, small tables and categorical columns. Old revisions keep their schema, and new types get a new schema version instead of changing old ones.
+- **More data shapes.** `decimal-series/2` (three places, 120 observations) is done ([ADR 0005](adr/0005-decimal-series-and-realm-operators.md)). Next: timestamped series, small tables and categorical columns. Old revisions keep their schema, and new types get a new schema version instead of changing old ones.
 - **Large data off chain.** Content-addressed manifests (IPFS, DOI or HTTPS with a digest) with the digest, size and licence on chain. Retrieval and integrity checks run in the browser and the proof verifier.
-- **More operations under the same bounds.** Median, percentiles, standard deviation, windowed and per-period aggregates, simple regression. Each has a fixed work cost, Gno tests, a browser port and offline verification.
+- **More operations under the same bounds.** Median, low, first, last and trend are done in `bounded-stack/2`. Next: percentiles, standard deviation, windowed and per-period aggregates, simple regression. Each has a fixed work cost, Gno tests, a browser port and offline verification.
 - **Explicit unit conversion.** A small reviewed unit registry. Conversions are visible steps in the program, never implicit.
 - **Method versions.** Semantic versions on methods with immutable parent links, and "what changed" views between versions.
 
 ## Phase 3 · Permissionless extensions and applications
 
-- **Compatible method realms.** A typed interface that independently deployed realms can implement, plus a registry that records their code identity. Contributors can extend LivingGraph without changes to its realms. Done when a third-party realm is called inside a composed method, replays and verifies.
+- **Compatible method realms.** A typed interface that independently deployed realms can implement, plus a registry that records their code identity. Contributors can extend LivingGraph without changes to its realms. Started: realm operators (`x:<name>`) are registered by any realm, called inside composed methods, replayed on chain, and named with their source digest in proofs (`chain/contrib/iqr`). Next: typed method realms beyond single operators.
 - **Cross-realm dependency resolver.** Identity and schema checks at every edge, cycle rejection, and bounds on depth, fan-out and node count.
 - **Shareable computational applications.** Embeddable live views built from records, such as a chart, a comparison or a small dashboard. Each keeps its replay and proof links. The reproducible badge is the first piece.
 - **Developer kit.** A published SDK package, a Gno realm template for compatible methods, and runnable examples beyond `examples/inspect-run.mjs`.

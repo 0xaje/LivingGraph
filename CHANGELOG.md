@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Datasets can hold up to 120 observations with three decimal places (`decimal-series/2`). Integer datasets, methods and proofs are unchanged.
+- Composed methods gain `median`, `low`, `first`, `last` and `trend`, and can call operators written in Gno by other realms (`x:<name>`). The developers page lists the operators registered on the network.
+- Record pages and badges say what the same method gives on the latest revision when the data was revised after a result was recorded.
+- Realms can record runs and cite them. `chain/contrib/report` is a living report that notices corrections; `chain/contrib/iqr` contributes an interquartile range operator.
+- The reference story now uses official data: the U.S. Bureau of Labor Statistics 2025 benchmark revision of payroll employment, signed by three separate accounts. `scripts/release.ps1 story` signs it on a public network with one key per role.
+- Contribute accepts decimals and up to 120 observations.
+- The README opens with a five-minute guide for judges and a section on why the product needs a chain.
 - LivingGraph is public at https://livinggraph.vercel.app, reading the Onyx testnet through a read service on Render's free plan.
 - The evidence index now keeps scanning while it is behind instead of pausing five seconds per window, and it skips redundant head checks. A full Onyx rebuild went from about 134 to about 330 blocks a minute from a home connection.
 - Ready for free public hosting: a `Dockerfile` and Render Blueprint (`render.yaml`) for the read service, a build step that bundles the manifest and API contract into the web app for Vercel, and an optional `LIVINGGRAPH_METRICS_TOKEN` that keeps `/metrics` private on a public port.

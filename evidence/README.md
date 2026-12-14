@@ -103,3 +103,18 @@ Checked from Windows 11 with PowerShell `Invoke-WebRequest` and the desktop app'
 - `/api/run-proof?id=4` from the live site (2,294 bytes) verified offline with `scripts/verify-run-proof.mjs`: run 4, 48,000 milli, hash `1750A01D…`.
 - Share metadata points to `https://livinggraph.vercel.app`, with no `localhost` references.
 - Single requests while warm: read service 0.35 to 1.1 s, web pages 1.5 to 2.9 s, proxied API 0.4 s. These are not load measurements.
+
+## Decimal series, operators and drift · 2026-12-14
+
+ADR 0005 (`decimal-series/2`, `bounded-stack/2`, `realm-operator/1`, drift) and the BLS reference story. Windows 11, Gno v1.8.1 built from source (its `gno version` prints `develop`), Node.js v26.14.0.
+
+- `gno test ./chain/dataset ./chain/model ./chain/compute ./chain/contrib/iqr ./chain/contrib/report`: all ok, including the four compute filetests for refusals across a realm boundary (a user registering an operator, an unknown operator, a duplicate name, a trend over one observation).
+- `npm test`: 40 pass. `npm --prefix web test`: 20 pass. `npm --prefix web run typecheck`: clean. The browser and offline evaluators reproduce the realm's values on the same decimal vectors.
+- `node scripts/dev-chain.mjs` on gnodev: deployed three core realms and, from separate accounts, the `report` and `iqr` contributor realms, then signed the 21 steps of `scripts/story.mjs` from `examples/data/bls-ces-benchmark-2025.json` (BLS, published 2026-02-11, public domain). The script asserted every recorded value, Gno replay, realm runner and drift: payroll mean 48.666 on the first print and 15.083 on the revision; best month 108.000; jobs added 584.000 as first published, recorded through the report realm; benchmark revision −403.000; median hourly earnings 37.155; interquartile spread by the Gno operator 11.170; trend −2.541 per month. Drift for `jobs-added-2025`: 584.000 pinned, 181.000 on v2.
+- In the built-in browser against that chain: the composed record for the operator run names `x:iqr` and its registering realm, and says that only the chain replay recomputes it. The record that the report realm cited shows the realm as runner and the drift line. The badge reads "Reproducible · payrolls-mean v1 · 48.666" with "Data revised · v2 gives 15.083". The developers page lists the live operator registry.
+- `scripts/release.ps1 story -Network dev` rehearsed against the development keybase up to the confirmation: it resolved the three keys, staged five realms under their signers' namespaces and listed 24 transactions with balances. It was answered "no" and sent nothing.
+
+## Load · 2026-12-14
+
+- Local read service on gnodev with the BLS story, `loadBackend` from `scripts/backend-load.mjs`: indexed routes 600 requests at concurrency 16, p95 18.75 ms; live Gno reads 160 at 8, p95 40.61 ms; sustained mixed load for 15 s at 12, 14,615 requests, 973 per second, p95 25.38 ms, p99 38.70 ms, no failures.
+- Public site, measured lightly to respect the free plans: 80 requests at concurrency 4 across `/api/graph`, Gno replays of a run and a composed run, a proof download and discovery, through https://livinggraph.vercel.app to Render to Onyx at 14:00 UTC. All succeeded; p50 477 ms, p95 789 ms, max 2,035 ms.
