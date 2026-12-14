@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Recorded the Onyx testnet contributions, including the first fork and run signed through the web app with the Adena extension.
+- Fixed "Record a run of …" on a Contribute receipt, which appeared to do nothing.
+- Long testnet realm paths in page labels now wrap on phones instead of pushing the page sideways.
 - Added strict hosted startup, archive preflight, readiness budgets, and private Prometheus metrics.
 - Added live SQLite backups and an offline restore rehearsal for saved proofs and receipts.
 - Extended CI to cover all three realm test suites and publish commit-linked evidence. Documented the read API in OpenAPI and added a runnable proof example.
