@@ -72,14 +72,37 @@ export function Contribute({ctx, initial}: ContributeProps) {
   }, [startAction, initial.prefill]);
 
   // URL-synced step: any step can be linked and the back button works.
+  const written = useRef<string | null>(null);
   useEffect(() => {
     const p = new URLSearchParams();
     if (action) p.set('action', action);
     if (step !== 'choose' && step !== 'prepare') p.set('step', step);
     if (step === 'receipt' && hash) p.set('hash', hash);
     const next = `${pathname}${p.size ? '?' + p : ''}`;
+    written.current = p.toString();
     if (next !== window.location.pathname + window.location.search) router.replace(next, {scroll: false});
   }, [action, step, hash, pathname, router]);
+
+  // A link into /contribute from this page (for example "Record a run of …" on a receipt) changes only the
+  // props, not the mounted state. Start that action fresh unless the URL is the one this effect just wrote.
+  const prefillKey = JSON.stringify(initial.prefill ?? {});
+  const firstNavigation = useRef(true);
+  useEffect(() => {
+    if (firstNavigation.current) { firstNavigation.current = false; return; }
+    const p = new URLSearchParams();
+    if (initial.action) p.set('action', initial.action);
+    if (initial.step) p.set('step', initial.step);
+    if (initial.hash) p.set('hash', initial.hash);
+    if (p.toString() === written.current && prefillKey === '{}') return;
+    const next = isAction(initial.action) ? initial.action : null;
+    pending.current = false;
+    setAction(next);
+    setStep(initial.hash && initial.step === 'receipt' ? 'receipt' : next ? 'prepare' : 'choose');
+    setValues(next ? defaults(next, initial.prefill, ctx) : {});
+    setTouched({}); setCall(null); setReviewError(null); setSign({kind: 'idle'});
+    setHash(initial.hash); setSubmittedAt(undefined); setDraftNote(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial.action, initial.step, initial.hash, prefillKey]);
 
   useEffect(() => { heading.current?.focus({preventScroll: false}); }, [step]);
 
