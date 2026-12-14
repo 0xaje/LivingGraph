@@ -2,14 +2,19 @@
 
 ## Direction
 
-An editorial field atlas. Crisp typography and measured detail frame a working map of dependencies. An archive-inspired direction clarified version and provenance, while a terminal-inspired direction clarified inspectability. The atlas combines their useful hierarchy with space for first-time users. The product uses a warm linen and pine palette in light mode and a graphite and mint palette in dark mode. The focal accent identifies relationships and primary actions. Dataset, model and run have distinct shapes and text labels.
+A record from a working research instrument. The landing page begins with a simple human idea: decisions outlive the data that produced them. The execution trail next to it makes that problem tangible with named dataset revisions, authored methods and recorded outputs. The visitor can follow the current input, replay a historical run in Gno, and compare a fork on the same revision.
 
-The mark is a six-cell arrangement of connected points with one open position, representing an extendable graph. Pair it with the LivingGraph wordmark in product navigation and use the standalone mark at small sizes. Preserve one cell of clearance, use a single foreground color when printed, and keep official ecosystem branding separate. The web reference uses a serif display face with geometric system sans and monospaced metadata. The graph is functional and uses the data's own geometry as its illustration.
+The primary display face is Space Grotesk, with an italic Instrument Serif line for the editorial voice. Both open fonts are served from the project. Monospace is reserved for execution metadata. Night ink, lilac, and pale mint form the dark theme. The light theme uses lavender paper and deep ink with a dark instrument in both modes. A warm amber signal identifies the fork. The assembled dot mark remains the compact identity.
 
-## Semantic system
+## Reference observations
 
-Layer background, surface, raised/hover and border. Pair text and muted metadata with independent light and dark roles. Primary actions, focus, dataset, model, execution, verification, warning, danger and disabled each receive their own semantic token. Wallet confirmation states require text and must survive monochrome. Lines have clear endpoints and use differentiated dashes for forks. Shapes and labels communicate types without color. Tabs and node controls are keyboard reachable and keep standard focus outlines. Reduced motion is respected. Avoid decorative motion and metric claims without data.
+- Perkz uses a visual holder pass and a sample reward to make ownership tangible before explaining the system. Its share and holding-time controls demonstrate cause and effect. It identifies live reads and labels sample offers. LivingGraph uses a dataset's execution trail as its own concrete object. [Perkz](https://perkz.fun/)
+- Clobell's landing page uses the week dial and current session to orient the visitor, then a timeline, scenario controls and linked receipts to move from story to verification. The public source describes a Next.js frontend, a TypeScript engine, published contracts and pinned receipts. LivingGraph uses direct Gno reads and a compact working trail with recorded, replayed and compared results. [Clobell](https://clobell.xyz/) · [Architecture](https://github.com/0xaje/Clobell)
 
-## Asset direction
+## Interaction and evidence
 
-Use the small symbol for favicon, a horizontal wordmark for navigation, and a single-color variation for low-ink use. Marketing, social, Open Graph and presentation art should use a high-contrast typographic setting and three real graph relationships from the same replay. Include a source/version caption and date when using execution evidence. Publish exported marketing artwork after the graph has verifiable representative data. The demo script in docs/DEMO.md is the narrative basis for presentation material.
+The hero reads the configured network, chooses a connected execution trail and names the source and observed block. An explicitly started walkthrough moves through the available states. The connecting lines identify actual input and model relationships. The historical step requests Gno replay and reports whether its result matches. Comparison requires a parent and fork that recorded against the same revision. The observation chart shows the exact values returned for the selected revision. Record and input links open the explorer, with the revision pinned where applicable.
+
+The explorer retains a list alternative. Shapes, labels, and differentiated connectors complement color. Theme tokens cover reading, statuses and focus. Reduced motion disables moving signals and animated chart entry. Empty deployments show how to start a trail and unavailable nodes retain an explicit status. The browser requests a read refresh while visible without resetting a walkthrough on unchanged records.
+
+Use the original mark for the favicon and link the source and revision where showing a recorded result. Public marketing assets should use verified instances from this same workflow.

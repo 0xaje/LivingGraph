@@ -13,6 +13,21 @@ export async function checkBrowser(explorer, wallet) {
     const desktop = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
     desktop.on('pageerror', error => errors.push(error.message));
     await desktop.goto(explorer);
+    const story = desktop.getByRole('region', {name: 'Interactive execution walkthrough'});
+    const storyValues = story.locator('#story-values');
+    await storyValues.getByText('36.000', {exact: true}).waitFor();
+    await story.getByRole('button', {name: 'Replay history'}).click();
+    await story.getByText('Replay matched in Gno', {exact: true}).waitFor();
+    await storyValues.getByText('20.000', {exact: true}).waitFor();
+    await desktop.getByText('Observations · 12, 18, 30', {exact: true}).waitFor();
+    await story.getByRole('button', {name: 'Compare methods', exact: true}).click();
+    await storyValues.getByText('36.000', {exact: true}).waitFor();
+    await storyValues.getByText('48.000', {exact: true}).waitFor();
+    await desktop.getByText('Observations · 24, 36, 48', {exact: true}).waitFor();
+    await story.getByRole('link', {name: 'Inspect Earlier input · v1'}).click();
+    await desktop.getByRole('complementary', {name: 'Selected contribution'}).getByText('v1 · 12, 18, 30', {exact: true}).waitFor();
+    await story.getByRole('link', {name: 'Inspect this run'}).click();
+    await desktop.getByRole('complementary', {name: 'Selected contribution'}).getByRole('heading', {name: 'Run 2'}).waitFor();
     await desktop.getByRole('button', {name: 'Run 1', exact: true}).click();
     const inspector = desktop.getByRole('complementary', {name: 'Selected contribution'});
     await inspector.getByRole('button', {name: 'Replay in Gno'}).click();
@@ -32,8 +47,11 @@ export async function checkBrowser(explorer, wallet) {
     assert.deepEqual(await desktop.locator('#list button').allTextContents(), ['rainfall-peak', 'Run 3']);
     await search.fill('');
     await desktop.getByRole('button', {name: 'Graph', exact: true}).click();
-    await desktop.evaluate(() => scrollTo(0, 0));
-    if (outputs) await desktop.screenshot({path: path.join(outputs, 'LivingGraph desktop.png'), fullPage: true});
+    await desktop.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+    if (outputs) {
+      await desktop.screenshot({path: path.join(outputs, 'LivingGraph live atlas.png')});
+      await desktop.screenshot({path: path.join(outputs, 'LivingGraph desktop.png'), fullPage: true});
+    }
 
     const mobile = await browser.newPage({viewport: {width: 360, height: 800}, isMobile: true, hasTouch: true});
     mobile.on('pageerror', error => errors.push(error.message));
@@ -44,11 +62,12 @@ export async function checkBrowser(explorer, wallet) {
     await mobile.getByRole('heading', {name: 'Run 1', exact: true}).waitFor();
     assert.equal(await mobile.locator('html').getAttribute('data-theme'), 'dark');
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'Mobile layout overflows.');
-    await mobile.evaluate(() => scrollTo(0, 0));
+    await mobile.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
     if (outputs) await mobile.screenshot({path: path.join(outputs, 'LivingGraph mobile.png'), fullPage: true});
     const walletChecks = await checkWallet(browser, explorer, wallet, errors, outputs);
     assert.deepEqual(errors, []);
-    return {browser: 'Chromium', version: browser.version(), checks: ['graph selection', 'version inspector',
+    return {browser: 'Chromium', version: browser.version(), checks: ['live hero trail', 'historical replay in the hero',
+      'same-version hero comparison', 'revision observations', 'open explorer from the trail', 'graph selection', 'version inspector',
       'Gno replay', 'browser replay', 'wrong-chain link guard', 'fork comparison', 'list search', 'mobile deep link', 'dark theme', 'no horizontal overflow', ...walletChecks]};
   } finally {
     await browser.close();

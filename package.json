@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node app/server.mjs",
     "test": "node --test",
-    "check": "node --check app/server.mjs && node --check app/public/explorer.mjs"
+    "check": "node --check app/server.mjs && node --check app/public/explorer.mjs && node --check app/public/story.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.0"

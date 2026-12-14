@@ -8,26 +8,76 @@
   <meta property="og:description" content="Follow a result back to the data and method that produced it.">
   <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/story.mjs" type="module"></script>
   <script src="/explorer.mjs" type="module"></script>
   <script src="/contribute.mjs" type="module"></script>
-  <title>LivingGraph — The knowledge atlas</title>
+  <title>LivingGraph — Good work leaves a trail</title>
 </head>
 <body>
   <a class="skip" href="#explorer">Skip to explorer</a>
   <header class="masthead content">
     <a class="wordmark" href="/" aria-label="LivingGraph home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>LivingGraph</a>
-    <nav aria-label="Main"><a href="#explorer">Explore</a><a href="#about">About</a></nav>
+    <nav aria-label="Main"><a href="#explorer">Explore</a><a href="#evidence">Evidence</a><a href="#contribute">Contribute</a></nav>
     <button type="button" id="theme" class="quiet">Theme</button>
   </header>
   <main>
     <section class="intro content" aria-labelledby="headline">
-      <p class="eyebrow">The knowledge atlas</p>
-      <h1 id="headline">Follow the work.</h1>
-      <p class="lede">Trace a result to its data and method. Open the exact revision, compare a fork, or reproduce a recorded run.</p>
-      <a class="primary" href="#explorer">Explore the graph <span aria-hidden="true">↓</span></a>
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="orbit-mark" aria-hidden="true">✳</span> Research you can retrace</p>
+        <h1 id="headline">Good work<br><em>leaves a trail.</em></h1>
+        <p class="lede">The data will change. The answer can, too. LivingGraph keeps every result tied to the exact inputs and method that produced it.</p>
+        <div class="intro-actions">
+          <button class="primary" id="story-play" type="button" disabled>Play the walkthrough <span aria-hidden="true">▶</span></button>
+          <a class="quiet" href="#explorer">Open explorer <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <section class="instrument" id="story-instrument" aria-label="Interactive execution walkthrough">
+        <div class="instrument-head">
+          <div><p class="eyebrow">Execution trail</p><h2 id="story-title">Reading Gno</h2></div>
+          <span class="source-status" id="story-source" data-state="loading">Connecting</span>
+        </div>
+        <div class="plot" id="story-plot">
+          <div class="plot-labels" aria-hidden="true"><span>Revision</span><span>Method</span><span>Result</span></div>
+          <canvas id="story-canvas" aria-hidden="true"></canvas>
+          <div id="story-nodes"></div>
+          <p id="story-empty" class="plot-empty">Reading recorded runs from the configured Gno network…</p>
+        </div>
+        <div class="instrument-reading">
+          <div><p class="eyebrow" id="story-result-label">Recorded result</p><div id="story-values" class="story-values">—</div></div>
+          <div><p id="story-caption">The graph connects each result to the revision it used.</p><a id="story-open" href="#explorer" hidden>Inspect this run <span aria-hidden="true">↗</span></a></div>
+        </div>
+        <div class="story-controls" id="story-controls" role="group" aria-label="Walkthrough steps">
+          <button type="button" data-story="latest" aria-pressed="true" disabled>Follow latest</button>
+          <button type="button" data-story="history" aria-pressed="false" disabled>Replay history</button>
+          <button type="button" data-story="compare" aria-pressed="false" disabled>Compare methods</button>
+        </div>
+        <p id="story-announcement" class="visually-hidden" role="status"></p>
+      </section>
+    </section>
+    <section id="evidence" class="content evidence" aria-labelledby="evidence-heading">
+      <div class="editorial-heading">
+        <p class="eyebrow">The evidence</p>
+        <h2 id="evidence-heading">Every answer has a history.</h2>
+        <p>Follow a dataset as it changes, see why two methods disagree, and open the exact record behind each result.</p>
+      </div>
+      <div class="evidence-board">
+        <div class="observation-sheet">
+          <div class="sheet-head"><div><p class="eyebrow">Input observations</p><h3 id="evidence-title">Dataset revision</h3></div><span id="evidence-revision"></span></div>
+          <div id="evidence-chart" class="observation-chart" aria-hidden="true"></div>
+          <p id="evidence-values" role="status">Reading the input record…</p>
+          <a id="evidence-open" href="#explorer" hidden>Inspect dataset <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="run-ledger">
+          <p class="eyebrow">Recorded on Gno</p>
+          <h3>Runs in this trail</h3>
+          <ol id="story-ledger" class="story-ledger"></ol>
+          <p id="evidence-status">Waiting for a recorded run.</p>
+          <a class="receipt-link" href="#transactions">Verify a transaction receipt <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
     </section>
     <section id="explorer" class="content explorer" aria-labelledby="explorer-heading">
-      <div class="section-heading"><h2 id="explorer-heading">Knowledge explorer</h2><span id="network" class="network">Checking network</span></div>
+      <div class="section-heading"><div><p class="eyebrow">The atlas</p><h2 id="explorer-heading">Knowledge explorer</h2></div><span id="network" class="network">Checking network</span></div>
       <div class="toolbar">
         <label class="search"><span>Find knowledge</span><input id="search" type="search" placeholder="Search datasets, models or runs"></label>
         <div class="views" aria-label="View"><button type="button" id="graph-view" aria-pressed="true">Graph</button><button type="button" id="list-view" aria-pressed="false">List</button></div>
@@ -77,11 +127,17 @@
       </div>
     </section>
     <section id="about" class="content about" aria-labelledby="about-heading">
-      <h2 id="about-heading">Knowledge you can retrace</h2>
-      <p>Contributors publish datasets and methods independently. A recorded run names the exact dataset revision it used, so you can revisit the result when the data changes.</p>
-      <p>Reproduction checks the calculation. Assess the quality and meaning of the source data separately.</p>
+      <div>
+        <p class="eyebrow">Built on Gno.land</p>
+        <h2 id="about-heading">Keep the work behind the answer.</h2>
+      </div>
+      <div>
+        <p>Publish a dataset, register a method, or record a run. Each contribution becomes something the next person can inspect and build on.</p>
+        <p>A matching replay confirms the calculation. The quality and meaning of the inputs still depend on their source.</p>
+        <a href="#contribute">Make a contribution <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
   </main>
-  <footer class="content"><strong>LivingGraph</strong><span>Powered by Gno.land</span></footer>
+  <footer class="content"><a class="wordmark" href="/">LivingGraph</a><span>Executable knowledge on Gno.land</span><a href="#explorer">Back to the atlas ↑</a></footer>
 </body>
 </html>

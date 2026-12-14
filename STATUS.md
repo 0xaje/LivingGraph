@@ -2,7 +2,7 @@
 
 ## Verified
 
-LivingGraph includes append-only datasets, model authorship and forks, version-pinned runs, Gno replay, and a browser graph with exact revision inspection and comparison. The **Contribute** workspace signs publication, model and run actions in Adena. The **Transactions** workspace verifies exact receipts against the configured chain and links LivingGraph execution events to runs. Local browser verification used an Adena provider fixture backed by two real disposable Gno signers. See [wallet signing](docs/WALLET.md) and [evidence](evidence/README.md).
+LivingGraph opens with a live execution trail from the configured Gno chain. Visitors can follow the latest recorded result, replay a historical run, compare forked methods on one revision, and inspect the input observations. The explorer retains a graph and a list. The **Contribute** workspace signs publication, model and run actions in Adena. The **Transactions** workspace verifies exact receipts against the configured chain and links LivingGraph execution events to runs. Local browser verification used an Adena provider fixture backed by two real disposable Gno signers. See [design](DESIGN.md), [wallet signing](docs/WALLET.md) and [evidence](evidence/README.md).
 
 ## Release gates
 

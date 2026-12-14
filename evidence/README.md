@@ -15,3 +15,10 @@ The [signed local receipts](local-proof.json) include local transaction hashes, 
 - Seven SDK and wallet adapter tests passed. In Chromium, the Adena provider fixture forwarded seven approved demo requests to two disposable gnokey signers on the real local chain. Wrong-network requests, rejection and an account change after review were exercised.
 - The tracker displayed an actual failed commit and a confirmed execution, linked the execution event to the pinned run, and rechecked a shared receipt after reload. The local SDK also exercised an unknown transaction hash. [Wallet proof and receipts](wallet-proof.json)
 - A read-only check verified a pre-existing receipt on gnoland-1 at block 2267008 against the SHA-256 hash of its raw transaction. The check sent no mainnet transactions. The actual extension approval and funded demo remain release gates.
+
+## Interactive frontend · 2026-12-14
+
+- Browser proof on Chromium 159.0.4402.55 used a fresh local Gno chain with two signed package deployments and real recorded runs.
+- The landing trail read the latest mean of 36.000, replayed the earlier result of 20.000 in Gno, and compared 36.000 and 48.000 against revision v2. The observation panel retrieved the stored values for both revisions, and the earlier input link opened the explorer with revision v1 selected.
+- The 23 browser checks covered the execution trail, graph and list, the pinned input explorer, dark mode and mobile overflow, wallet guards, and committed and failed transaction receipts. The seven Node tests passed.
+- The local proof command remains `node scripts/local-proof.mjs`. Parallel scratch ports kept the existing user preview and its chain running during desktop verification.

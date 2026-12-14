@@ -7,18 +7,22 @@ const query = new URLSearchParams(location.search);
 let selection = query.get('object');
 let selectedChain = query.get('chain');
 let selectedRealm = query.get('realm');
+let selectedVersion = query.get('version');
 const discovered = new Map();
 let data;
 let graphView = true;
 const nodeButtons = new Map();
-const canvas = document.querySelector('canvas');
+const canvas = document.querySelector('#graph canvas');
 const preference = matchMedia('(prefers-color-scheme: dark)');
+let graphSignature;
+let refreshing = false;
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   find('theme').textContent = theme === 'dark' ? 'Light' : 'Dark';
   find('theme').setAttribute('aria-label', 'Switch to ' + find('theme').textContent.toLowerCase() + ' theme');
   drawEdges();
+  document.dispatchEvent(new Event('livinggraph:theme'));
 }
 
 find('theme').addEventListener('click', () => {
@@ -53,14 +57,18 @@ function itemFor(kind, id) {
   return data[kind + 's'].find(item => String(item.id) === String(id)) ?? discovered.get(idFor(kind, id));
 }
 
-function showObject(key) {
+function showObject(key, version) {
   selection = key;
+  selectedVersion = version;
   const url = new URL(location.href);
   selectedChain = data.chain;
   selectedRealm = realmFor(key.split(':')[0]);
   url.searchParams.set('object', key);
   url.searchParams.set('chain', selectedChain);
   url.searchParams.set('realm', selectedRealm);
+  url.hash = 'explorer';
+  if (version) url.searchParams.set('version', version);
+  else url.searchParams.delete('version');
   history.replaceState(null, '', url);
   for (const [id, button] of nodeButtons) button.setAttribute('aria-pressed', String(id === key));
   inspect();
@@ -160,12 +168,12 @@ function property(list, label, value) {
   list.append(el('dt', label), el('dd', value));
 }
 
-function reference(list, label, kind, id) {
+function reference(list, label, kind, id, version) {
   list.append(el('dt', label));
   const value = el('dd');
   const button = el('button', titleFor(kind, {id}), 'quiet');
   button.type = 'button';
-  button.addEventListener('click', () => showObject(idFor(kind, id)));
+  button.addEventListener('click', () => showObject(idFor(kind, id), version));
   value.append(button);
   list.append(value);
 }
@@ -217,15 +225,15 @@ function inspect() {
     input.type = 'number';
     input.min = '1';
     input.max = item.latest;
-    input.value = item.latest;
+    const pinned = /^[1-9]\d*$/.test(selectedVersion) && Number(selectedVersion) <= item.latest;
+    input.value = pinned ? selectedVersion : item.latest;
     input.required = true;
     label.append(input);
     const submit = el('button', 'Read revision', 'quiet');
     const result = el('output');
     result.setAttribute('aria-live', 'polite');
     form.append(label, submit, result);
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
+    async function loadRevision() {
       submit.disabled = true;
       result.textContent = 'Reading revision…';
       try {
@@ -236,8 +244,13 @@ function inspect() {
       } finally {
         submit.disabled = false;
       }
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void loadRevision();
     });
     aside.append(form);
+    if (pinned) void loadRevision();
   } else if (kind === 'model') {
     property(detail, 'Author', item.owner);
     property(detail, 'Method', item.algorithm === 'mean' ? 'Arithmetic mean' : 'Highest observation');
@@ -254,7 +267,7 @@ function inspect() {
     addRealmReplay(aside, item);
     const method = itemFor('model', item.model);
     if (method) {
-      reference(detail, 'Input dataset', 'dataset', method.dataset);
+      reference(detail, 'Input dataset', 'dataset', method.dataset, item.version);
       addReplay(aside, item, method);
       addComparison(aside, item, method);
     }
@@ -345,17 +358,39 @@ function addComparison(aside, run, method) {
   aside.append(section);
 }
 
-async function refresh() {
+async function refresh(background = false) {
+  if (refreshing) return;
+  refreshing = true;
   const button = find('refresh');
-  button.disabled = true;
-  find('notice').textContent = 'Reading LivingGraph realms…';
+  if (!background) {
+    button.disabled = true;
+    find('notice').textContent = 'Reading LivingGraph realms…';
+  }
   try {
-    data = await read('/api/graph');
-    discovered.clear();
+    const next = await read('/api/graph');
+    const signature = JSON.stringify([next.chain, next.realms, next.datasets, next.models, next.runs]);
+    const changed = signature !== graphSignature;
+    if (changed) data = next;
+    else data.height = next.height;
     find('network').textContent = data.chain + ' · Node height ' + data.height;
     find('network').title = 'Showing up to twenty objects per category';
+    document.dispatchEvent(new CustomEvent('livinggraph:height', {detail: {chain: data.chain, height: data.height}}));
+    if (changed) {
+      graphSignature = signature;
+      discovered.clear();
+      document.dispatchEvent(new CustomEvent('livinggraph:graph', {detail: data}));
+    } else if (background) {
+      return;
+    }
   } catch (error) {
+    if (background && data) {
+      find('network').textContent = data.chain + ' · Last read at block ' + data.height;
+      document.dispatchEvent(new Event('livinggraph:stale'));
+      return;
+    }
     data = undefined;
+    graphSignature = undefined;
+    document.dispatchEvent(new CustomEvent('livinggraph:graph', {detail: null}));
     nodeButtons.clear();
     find('network').textContent = 'Network unavailable';
     find('notice').textContent = error.message;
@@ -363,6 +398,7 @@ async function refresh() {
     find('list').hidden = true;
     find('legend').hidden = true;
   } finally {
+    refreshing = false;
     button.disabled = false;
   }
   render();
@@ -372,8 +408,17 @@ async function refresh() {
 find('graph-view').addEventListener('click', () => { graphView = true; render(); });
 find('list-view').addEventListener('click', () => { graphView = false; render(); });
 find('search').addEventListener('input', render);
-find('refresh').addEventListener('click', refresh);
-document.addEventListener('livinggraph:refresh', refresh);
+find('refresh').addEventListener('click', () => refresh());
+document.addEventListener('livinggraph:refresh', () => refresh());
+document.addEventListener('livinggraph:inspect', ({detail}) => {
+  if (!data || !kinds.includes(detail.kind)) return;
+  showObject(idFor(detail.kind, detail.id), detail.version);
+  const heading = find('explorer-heading');
+  heading.setAttribute('tabindex', '-1');
+  heading.focus({preventScroll: true});
+  find('explorer').scrollIntoView();
+});
+setInterval(() => { if (!document.hidden) void refresh(true); }, 20000);
 new ResizeObserver(drawEdges).observe(find('graph'));
 setTheme(localStorage.getItem('livinggraph-theme') ?? (preference.matches ? 'dark' : 'light'));
 read('/api/config').then(config => {

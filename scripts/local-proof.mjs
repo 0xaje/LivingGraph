@@ -140,7 +140,7 @@ try {
     PORT: '4193', LIVINGGRAPH_RPC_URL: rpc, LIVINGGRAPH_CHAIN_ID: chain, LIVINGGRAPH_GNOWEB_URL: gnoweb,
     LIVINGGRAPH_DATASET_REALM: datasetRealm, LIVINGGRAPH_MODEL_REALM: modelRealm});
   const shell = await until(explorer, server);
-  assert.match(await shell.text(), /Follow the work/);
+  assert.match(await shell.text(), /id="story-instrument"/);
   const response = await fetch(explorer + '/api/graph');
   assert.equal(response.status, 200, await response.clone().text());
   const graph = await response.json();

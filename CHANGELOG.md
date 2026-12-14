@@ -9,3 +9,5 @@
 - Added a read-only mainnet preflight and verified both signed package uploads on a disposable local chain.
 - Added an Adena contribution workspace with account and chain checks before signing.
 - Added committed, failed and pending transaction states, shareable receipts, and links from recorded execution events to their runs.
+- Made live Gno execution the first screen, with an interactive walkthrough, actual realm replay, a same-input method comparison, and exact input observations.
+- Redesigned the explorer, evidence, and contribution screens in the new LivingGraph visual system.

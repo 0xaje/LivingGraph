@@ -18,6 +18,9 @@ const client = new GnoClient({
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['public/styles.css', 'text/css; charset=utf-8']],
+  ['/story.mjs', ['public/story.mjs', 'text/javascript; charset=utf-8']],
+  ['/fonts/space-grotesk.woff2', ['public/fonts/space-grotesk.woff2', 'font/woff2']],
+  ['/fonts/instrument-serif-italic.woff2', ['public/fonts/instrument-serif-italic.woff2', 'font/woff2']],
   ['/explorer.mjs', ['public/explorer.mjs', 'text/javascript; charset=utf-8']],
   ['/wallet.mjs', ['public/wallet.mjs', 'text/javascript; charset=utf-8']],
   ['/contribute.mjs', ['public/contribute.mjs', 'text/javascript; charset=utf-8']],

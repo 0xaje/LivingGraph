@@ -15,7 +15,7 @@ npm start
 
 Open the [browser explorer](http://127.0.0.1:4173) and the [local Gnoweb](http://127.0.0.1:8888). The explorer uses the dev network by default. See [.env.example](.env.example) for supported environment values and [the demo](docs/DEMO.md) for the real transaction sequence. Set variables in the shell or run Node with its --env-file option.
 
-The browser can inspect a bounded on-chain graph, read exact versions, open exact run links and replay recorded results in Gno and independently in the browser. The **Contribute** panel signs dataset, model and run actions in Adena and tracks exact transaction hashes against the configured RPC. Gnoweb and gnokey remain available for native writes and package deployment. See [wallet signing](docs/WALLET.md).
+The home page opens a connected execution trail using recorded Gno results. Use **Play the walkthrough**, or choose **Follow latest**, **Replay history** or **Compare methods**. Exact revisions and run records appear below the trail and link to the explorer. The **Contribute** panel signs dataset, model and run actions in Adena and tracks exact transaction hashes against the configured RPC. Gnoweb and gnokey remain available for native writes and package deployment. See [wallet signing](docs/WALLET.md).
 
 ## Verify
 
