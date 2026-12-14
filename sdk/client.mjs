@@ -101,6 +101,14 @@ export class GnoClient {
     return integer(sync_info?.latest_block_height, 1);
   }
 
+  async readHeight(requested) {
+    const height = await this.status();
+    if (requested === undefined) return height;
+    const pinned = integer(requested, 1);
+    if (pinned > height) throw new Error('The requested block is unavailable.');
+    return pinned;
+  }
+
   async transaction(input) {
     const hash = transactionID(input);
     await this.status();
@@ -152,6 +160,28 @@ export class GnoClient {
       ...Object.fromEntries(pages)};
   }
 
+  async collection(kind, offset = 0, ceiling = 0) {
+    const schema = resources.get(kind);
+    if (!schema) throw new Error('Unknown contribution type.');
+    offset = integer(offset, 0);
+    ceiling = integer(ceiling, offset);
+    const observedHeight = await this.status();
+    const realm = this.realmFor(kind);
+    const page = await this.render(realm, `api-v2/${schema.path}/${offset}/${ceiling}`, observedHeight);
+    const end = page.indexOf('\n');
+    const [header, limit] = page.slice(0, end).split('\t');
+    const bound = integer(limit, offset);
+    if (end < 0 || header !== `livinggraph/${schema.collection}/page/1` || (ceiling && bound !== ceiling)) {
+      throw new Error('The realm returned an incompatible collection page.');
+    }
+    const items = decode(`livinggraph/${schema.collection}/1\n${page.slice(end + 1)}`, schema.collection, schema.width, schema.decode);
+    if (items.length !== Math.min(PAGE_SIZE, bound - offset) || (kind === 'run' && items.some((item, i) => item.id !== bound - offset - i))) {
+      throw new Error('The realm returned an inconsistent collection page.');
+    }
+    return {chain: this.chain, realm, observedHeight, kind, offset, ceiling: bound, items,
+      nextOffset: offset + items.length < bound ? offset + items.length : null};
+  }
+
   async object(kind, id) {
     const key = objectID(kind, id);
     const height = await this.status();
@@ -195,13 +225,15 @@ export class GnoClient {
     datasetID(id);
     integer(version, 1);
     integer(height, 1);
-    if (height > await this.status()) throw new Error('The requested block is unavailable.');
-    const response = await this.render(this.datasetRealm, 'api-v1/' + id + '/' + version, height);
-    const [result] = decode(response, 'version', 3, (name, revision, values) => ({
+    await this.readHeight(height);
+    const route = id === 'list' ? 'api-v1/dataset/list/revision/' : 'api-v1/' + id + '/';
+    const response = await this.render(this.datasetRealm, route + version, height);
+    const rows = decode(response, 'version', 3, (name, revision, values) => ({
       id: datasetID(name), version: integer(revision, 1),
       values: values.split(',').map(value => integer(value, -1e6, 1e6)),
     }));
-    if (result?.id !== id || result.version !== version || result.values.length > 32) {
+    const [result] = rows;
+    if (rows.length !== 1 || result.id !== id || result.version !== version || result.values.length > 32) {
       throw new Error('The realm did not return the requested revision.');
     }
     return result;

@@ -56,13 +56,24 @@ func TestOlderRunRemainsAddressable(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	dataset.Publish(cross(cur), "history", 0, "3,9")
 	Create(cross(cur), "history-mean", "history", "mean")
-	first := strconv.Itoa(Record(cross(cur), "history-mean", 0))
+	firstID := Record(cross(cur), "history-mean", 0)
+	first := strconv.Itoa(firstID)
 	for i := 0; i < 20; i++ {
 		Record(cross(cur), "history-mean", 0)
 	}
 	page := Render(cur, "api-v1/runs/0")
 	if strings.Contains(page, "\n"+first+"\t") {
 		t.Fatal("the old run should fall outside the newest twenty")
+	}
+	ceiling := strconv.Itoa(firstID + 20)
+	anchored := Render(cur, "api-v2/runs/0/"+ceiling)
+	Record(cross(cur), "history-mean", 0)
+	if got := Render(cur, "api-v2/runs/0/"+ceiling); got != anchored {
+		t.Fatal("an appended run changed the first page")
+	}
+	continuation := Render(cur, "api-v2/runs/20/"+ceiling)
+	if !strings.Contains(continuation, "\n"+first+"\thistory-mean\t1\t6000\t") {
+		t.Fatal(continuation)
 	}
 	execution := Render(cur, "api-v1/run/"+first+"/detail")
 	if !strings.Contains(execution, "\n"+first+"\thistory-mean\t1\t6000\t") {

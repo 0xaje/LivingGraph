@@ -117,8 +117,35 @@ func datasetRow(id string) string {
 	return id + "\t" + entry.Owner.String() + "\t" + strconv.Itoa(len(entry.Versions)) + "\n"
 }
 
+func revisionRow(id, input string) string {
+	version, err := strconv.Atoi(input)
+	if err != nil || version < 0 {
+		panic("invalid version")
+	}
+	resolved, item := lookup(id, version)
+	return "livinggraph/version/1\n" + id + "\t" + strconv.Itoa(resolved) + "\t" + item.Values + "\n"
+}
+
 func Render(path string) string {
 	fields := strings.Split(path, "/")
+	if len(fields) == 4 && fields[0] == "api-v2" && fields[1] == "list" {
+		offset, offsetErr := strconv.Atoi(fields[2])
+		ceiling, ceilingErr := strconv.Atoi(fields[3])
+		if offsetErr != nil || ceilingErr != nil || offset < 0 || ceiling < 0 || ceiling > len(keys) || (ceiling == 0 && offset != 0) {
+			panic("invalid collection page")
+		}
+		if ceiling == 0 {
+			ceiling = len(keys)
+		}
+		result := "livinggraph/datasets/page/1\t" + strconv.Itoa(ceiling) + "\n"
+		for i := offset; i < ceiling && i-offset < pageSize; i++ {
+			result += datasetRow(keys[i])
+		}
+		return result
+	}
+	if len(fields) == 5 && fields[0] == "api-v1" && fields[1] == "dataset" && Slug(fields[2]) && fields[3] == "revision" {
+		return revisionRow(fields[2], fields[4])
+	}
 	if len(fields) == 4 && fields[0] == "api-v1" && fields[1] == "dataset" && fields[3] == "detail" {
 		id := fields[2]
 		if !Slug(id) || records[id] == nil {
@@ -138,12 +165,7 @@ func Render(path string) string {
 		return result
 	}
 	if len(fields) == 3 && fields[0] == "api-v1" && Slug(fields[1]) {
-		version, err := strconv.Atoi(fields[2])
-		if err != nil || version < 0 {
-			panic("invalid version")
-		}
-		resolved, item := lookup(fields[1], version)
-		return "livinggraph/version/1\n" + fields[1] + "\t" + strconv.Itoa(resolved) + "\t" + item.Values + "\n"
+		return revisionRow(fields[1], fields[2])
 	}
 	result := "# LivingGraph datasets\n\nAppend signed integer series with Publish in Actions. Revisions remain addressable by version.\n\n"
 	for i := 0; i < len(keys) && i < pageSize; i++ {

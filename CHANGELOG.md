@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added backend collection paging that remains stable across appends, plus a deployment check for callable APIs and exact staged source matches.
+- Preserved access to revisions for a dataset whose ID is `list` by giving it a route distinct from collection paging.
 - Established LivingGraph's product, architecture, research and brand direction.
 - Added versioned dataset publication, deterministic cross-realm models, separately owned forks and immutable recorded executions.
 - Added a read-only explorer and native Gnoweb workflows.

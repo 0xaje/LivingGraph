@@ -7,7 +7,7 @@ LivingGraph opens with a live execution trail from the configured Gno chain. Vis
 ## Release gates
 
 1. Mainnet is the judging target. The public RPC reported gnoland-1 and verified a pre-existing mainnet receipt in a read-only check. Deployment and the real Adena popup rehearsal await the funded deployer, second demo account and namespace. See [the mainnet runbook](docs/MAINNET.md).
-2. Add chain-wide transaction discovery and complete graph paging. The browser covers the first 20 datasets, first 20 models, and latest 20 runs. Search operates within that window. Direct links can read older objects by identifier. Historical results pin immutable data revisions. As-of-block views still need independent VM/RPC verification.
+2. Chain-wide transaction discovery, browser paging, and general as-of-block state are follow-up work. The read API supports stable collection membership across appends and historical replay through immutable dataset versions. The current browser still shows the first 20 datasets, first 20 models, and latest 20 runs. Direct links can read older objects by identifier.
 3. Define compatible modules, rich schemas, budgeted dependency traversal and stable app integrations based on the narrow verified architecture.
 4. Complete accessibility review with assistive technology, production hosting, marketing assets and published demonstration materials after shared-chain validation.
 

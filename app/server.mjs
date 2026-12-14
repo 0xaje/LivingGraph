@@ -44,7 +44,12 @@ createServer(async (req, res) => {
     res.setHeader('Allow', 'GET');
     return json(res, 405, {error: 'Use GET to read LivingGraph.'});
   }
-  const url = new URL(req.url, 'http://localhost');
+  let url;
+  try {
+    url = new URL(req.url, 'http://localhost');
+  } catch {
+    return json(res, 400, {error: 'Invalid request URL.'});
+  }
   const asset = assets.get(url.pathname);
   if (asset) {
     try {
@@ -85,6 +90,22 @@ createServer(async (req, res) => {
       return json(res, 200, await client.graph());
     } catch {
       return json(res, 503, {error: 'Could not read both LivingGraph realms. Check the configured chain, RPC and realm paths.'});
+    }
+  }
+  if (url.pathname === '/api/collection') {
+    const kind = url.searchParams.get('kind');
+    let offset, ceiling;
+    try {
+      if (!['dataset', 'model', 'run'].includes(kind)) throw new Error('Unknown collection.');
+      offset = integer(url.searchParams.get('offset') ?? '0', 0);
+      ceiling = integer(url.searchParams.get('ceiling') ?? '0', offset);
+    } catch {
+      return json(res, 400, {error: 'Use kind=dataset, model or run, a nonnegative offset, and the initial page ceiling for continuation.'});
+    }
+    try {
+      return json(res, 200, await client.collection(kind, offset, ceiling));
+    } catch {
+      return json(res, 503, {error: 'The requested collection page is unavailable on this node.'});
     }
   }
   if (url.pathname === '/api/object' || url.pathname === '/api/replay') {

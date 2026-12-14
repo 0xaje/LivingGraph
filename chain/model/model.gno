@@ -120,8 +120,35 @@ func runRow(id int) string {
 		"\t" + strconv.FormatInt(item.Value, 10) + "\t" + item.Runner.String() + "\n"
 }
 
+func renderPage(kind, offsetInput, ceilingInput string) string {
+	total := len(keys)
+	if kind == "runs" {
+		total = len(runs)
+	}
+	offset, offsetErr := strconv.Atoi(offsetInput)
+	ceiling, ceilingErr := strconv.Atoi(ceilingInput)
+	if offsetErr != nil || ceilingErr != nil || offset < 0 || ceiling < 0 || ceiling > total || (ceiling == 0 && offset != 0) {
+		panic("invalid collection page")
+	}
+	if ceiling == 0 {
+		ceiling = total
+	}
+	result := "livinggraph/" + kind + "/page/1\t" + strconv.Itoa(ceiling) + "\n"
+	for i := offset; i < ceiling && i-offset < pageSize; i++ {
+		if kind == "runs" {
+			result += runRow(ceiling - i)
+		} else {
+			result += modelRow(keys[i])
+		}
+	}
+	return result
+}
+
 func Render(cur realm, path string) string {
 	fields := strings.Split(path, "/")
+	if len(fields) == 4 && fields[0] == "api-v2" && (fields[1] == "models" || fields[1] == "runs") {
+		return renderPage(fields[1], fields[2], fields[3])
+	}
 	if len(fields) == 4 && fields[0] == "api-v1" {
 		if fields[1] == "model" && fields[3] == "detail" {
 			id := fields[2]

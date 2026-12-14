@@ -34,3 +34,11 @@ or set GNO_BIN to their directory. It starts an empty isolated devnet, signs bot
 accounts and a web service on loopback. To include a Chromium browser test, run
 `npm ci` and set LIVINGGRAPH_BROWSER_EXECUTABLE to the browser executable. The
 optional LIVINGGRAPH_SCREENSHOT_DIR names an existing directory for captures.
+If the default proof ports are in use, choose three unused loopback ports with
+`LIVINGGRAPH_PROOF_RPC_PORT`, `LIVINGGRAPH_PROOF_GNOWEB_PORT`, and `LIVINGGRAPH_PROOF_APP_PORT`.
+
+## Read collection pages and immutable revisions
+
+Start with `GET /api/collection?kind=run`. The other kinds are `dataset` and `model`. The response includes `chain`, `realm`, `observedHeight`, `ceiling`, `items`, and `nextOffset`. Each page has at most 20 items. When `nextOffset` is present, pass it as `offset` along with the original `ceiling`, for example `/api/collection?kind=run&offset=20&ceiling=123`. The ceiling fixes collection membership and run ordering across appends. `observedHeight` is the node height seen before the read. Dataset rows can show a newer `latest` revision on later requests.
+
+Use `/api/revision` with the exact version or `/api/replay` with the recorded run ID to read or reproduce an immutable result. Custom realm queries on the local RPC returned newer state for an old block request, so the API does not expose a general as-of-block view. `/api/graph` remains the first-page overview.
