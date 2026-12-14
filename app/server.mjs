@@ -1,7 +1,7 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {GnoClient, datasetID, integer, objectID} from '../sdk/client.mjs';
-import {computeRead} from '../sdk/compute.mjs';
+import {computeDrift, computeOperators, computeRead} from '../sdk/compute.mjs';
 import {proofInput} from '../sdk/evidence.mjs';
 import {hostedConfig} from '../sdk/hosting.mjs';
 import {serviceMetrics} from '../sdk/service-metrics.mjs';
@@ -174,12 +174,17 @@ async function readAPI(url, res) {
     const kind = url.searchParams.get('kind') ?? 'methods';
     let id;
     try {
-      if (kind === 'methods') id = integer(url.searchParams.get('offset') ?? '0', 0);
-      else if (kind === 'method') id = datasetID(url.searchParams.get('id'));
+      if (kind === 'methods' || kind === 'operators') id = integer(url.searchParams.get('offset') ?? '0', 0);
+      else if (kind === 'method' || kind === 'drift') id = datasetID(url.searchParams.get('id'));
       else if (['run', 'replay'].includes(kind)) id = integer(url.searchParams.get('id'), 1);
       else throw new Error('Unknown compute kind.');
     } catch {
-      return json(res, 400, {error: 'Use kind=methods with an optional offset, or kind=method, run or replay with an ID.'});
+      return json(res, 400, {error: 'Use kind=methods or operators with an optional offset, or kind=method, drift, run or replay with an ID.'});
+    }
+    if (kind === 'operators') return json(res, 200, await computeOperators(client, id));
+    if (kind === 'drift') {
+      const drift = await computeDrift(client, id);
+      return drift ? json(res, 200, drift) : json(res, 404, {error: 'Drift is unavailable for this method on the configured realms.'});
     }
     const result = await computeRead(client, kind, id);
     if (!result.item) return json(res, 404, {error: 'The compute record does not exist.'});
@@ -206,7 +211,7 @@ async function readAPI(url, res) {
       const kind = url.searchParams.get('kind') ?? '';
       const owner = url.searchParams.get('owner') ?? '';
       const prefix = (url.searchParams.get('q') ?? '').toLowerCase();
-      if ((kind && !['dataset', 'model', 'run', 'compute-method', 'compute-run'].includes(kind)) || (owner && !/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(owner)) ||
+      if ((kind && !['dataset', 'model', 'run', 'compute-method', 'compute-run', 'compute-operator'].includes(kind)) || (owner && !/^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/.test(owner)) ||
           !/^[a-z0-9-]{0,40}$/.test(prefix)) throw new Error('Invalid filter.');
       query = {kind, owner, prefix, before: integer(url.searchParams.get('before') ?? Number.MAX_SAFE_INTEGER, 1),
         limit: integer(url.searchParams.get('limit') ?? '20', 1, 50)};
@@ -276,6 +281,16 @@ async function readAPI(url, res) {
       return json(res, 200, result);
     } catch {
       return json(res, 503, {error: replay ? 'The Gno realm could not reproduce the run.' : 'Could not read this contribution from Gno.'});
+    }
+  }
+  if (url.pathname === '/api/drift') {
+    let id;
+    try { id = objectID('run', url.searchParams.get('id')); } catch { return json(res, 400, {error: 'Pass a positive run ID.'}); }
+    try {
+      const drift = await client.drift(id);
+      return drift ? json(res, 200, {...drift, chain: client.chain}) : json(res, 404, {error: 'Drift is unavailable for this run on the configured realms.'});
+    } catch {
+      return json(res, 503, {error: 'The Gno realm could not compute drift for this run.'});
     }
   }
   if (url.pathname === '/api/revision') {

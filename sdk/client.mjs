@@ -23,6 +23,26 @@ export function integer(input, min = 0, max = Number.MAX_SAFE_INTEGER) {
   return value;
 }
 
+export const MAX_OBSERVATIONS = 120;
+export const SCHEMAS = new Set(['integer-series/1', 'decimal-series/2']);
+
+/** Parse one canonical observation as the dataset realm writes it: at most three decimal places, within ±1,000,000. */
+export function observation(input) {
+  if (typeof input !== 'string' || !/^-?(?:0|[1-9]\d{0,6})(?:\.\d{0,2}[1-9])?$/.test(input) || input === '-0') {
+    throw new Error('Invalid observation.');
+  }
+  const value = Number(input);
+  if (Math.abs(value) > 1e6 || String(value) !== input) throw new Error('Observation out of range.');
+  return value;
+}
+
+/** Exact milli-units of an observation; inputs carry at most three decimal places. */
+export function milliOf(value) {
+  const milli = Math.round(value * 1000);
+  if (!Number.isSafeInteger(milli) || Math.abs(milli) > 1e9 || Math.abs(milli / 1000 - value) > 1e-9) throw new Error('Invalid observation.');
+  return milli;
+}
+
 function address(input) {
   if (!ADDRESS.test(input)) throw new Error('Invalid contributor address.');
   return input;
@@ -295,17 +315,44 @@ export class GnoClient {
     integer(version, 1);
     integer(height, 1);
     await this.readHeight(height);
-    const route = id === 'list' ? 'api-v1/dataset/list/revision/' : 'api-v1/' + id + '/';
-    const response = await this.render(this.datasetRealm, route + version, height);
-    const rows = decode(response, 'version', 3, (name, revision, values) => ({
-      id: datasetID(name), version: integer(revision, 1),
-      values: values.split(',').map(value => integer(value, -1e6, 1e6)),
-    }));
+    // Realms from ADR 0005 serve every revision with its schema. Earlier realms only serve integer series.
+    const typed = await this.render(this.datasetRealm, `api-v2/dataset/${id}/revision/${version}`, height);
+    let rows;
+    if (typed.startsWith('livinggraph/version/2\n')) {
+      const lines = typed.slice(0, -1).split('\n').slice(1);
+      if (!typed.endsWith('\n') || lines.length !== 1) throw new Error('The realm returned an incompatible page.');
+      const fields = lines[0].split('\t');
+      if (fields.length !== 4 || !SCHEMAS.has(fields[2])) throw new Error('The realm returned an invalid row.');
+      const values = fields[3].split(',').map(observation);
+      if ((fields[2] === 'integer-series/1') !== values.every(Number.isInteger)) throw new Error('The revision schema does not match its values.');
+      rows = [{id: datasetID(fields[0]), version: integer(fields[1], 1), schema: fields[2], values}];
+    } else {
+      const route = id === 'list' ? 'api-v1/dataset/list/revision/' : 'api-v1/' + id + '/';
+      const response = await this.render(this.datasetRealm, route + version, height);
+      rows = decode(response, 'version', 3, (name, revision, values) => ({
+        id: datasetID(name), version: integer(revision, 1), schema: 'integer-series/1',
+        values: values.split(',').map(value => integer(value, -1e6, 1e6)),
+      }));
+    }
     const [result] = rows;
-    if (rows.length !== 1 || result.id !== id || result.version !== version || result.values.length > 32) {
+    if (rows.length !== 1 || result.id !== id || result.version !== version || !result.values.length || result.values.length > MAX_OBSERVATIONS) {
       throw new Error('The realm did not return the requested revision.');
     }
     return result;
+  }
+
+  /** What the run would give on the dataset's latest revision. Null when the model realm predates drift reads. */
+  async drift(id) {
+    const key = objectID('run', id);
+    const height = await this.status();
+    const response = await this.render(this.modelRealm, 'api-v1/run/' + key + '/drift', height);
+    if (!response.startsWith('livinggraph/drift/1\n')) return null;
+    const rows = decode(response, 'drift', 5, (run, version, milli, latest, current) => ({
+      id: integer(run, 1), version: integer(version, 1), milli: integer(milli, -1e9, 1e9),
+      latest: integer(latest, 1), current: integer(current, -1e9, 1e9),
+    }));
+    if (rows.length > 1 || (rows.length && rows[0].id !== key)) throw new Error('The realm returned the wrong drift.');
+    return rows[0] ?? null;
   }
 
   async revisionMetadata(id, version, height) {

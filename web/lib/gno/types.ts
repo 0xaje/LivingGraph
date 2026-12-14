@@ -15,21 +15,30 @@ export type Related = {kind: 'model'; item: Model} | {kind: 'dataset'; item: Dat
 export interface ObjectRead<T> { item: T; related: Related[]; chain: string; height: number; realm: string }
 
 export interface Replay { id: number; version: number; milli: number; matches: boolean }
-export interface Revision { id: string; version: number; values: number[] }
+export type Schema = 'integer-series/1' | 'decimal-series/2';
+export type Protocol = 'bounded-stack/1' | 'bounded-stack/2';
+/** Whole numbers for integer-series/1; up to three decimal places for decimal-series/2 (ADR 0005). */
+export interface Revision { id: string; version: number; schema?: Schema; values: number[] }
+/** A result on its pinned revision and the same method on the latest revision, without recording. */
+export interface Drift { id: number; version: number; milli: number; latest: number; current: number; chain?: string }
+export interface ComputeDrift { method: string; version: number; milli: number; latest: number; current: number; chain: string; observedHeight: number }
+export interface ComputeOperator { name: string; realm: string; ratio: boolean }
+export interface ComputeOperators { items: ComputeOperator[]; total: number; chain: string; realm: string; observedHeight: number }
 
 export interface Documentation { id: string; version: number; unit: string | null; source: string | null; license: string | null }
 export interface ProofInput extends Revision {
-  realm: string; schema: 'integer-series/1'; canonical: string; sha256: string;
+  realm: string; schema: Schema; canonical: string; sha256: string;
   documentation: Documentation; documentationHash: string;
 }
 export interface DatasetManifest { schema: 'livinggraph/dataset-manifest/1'; chain: string; owner: string; input: ProofInput }
 
 export interface ComputeMethod {
   id: string; owner: string; dataset: string; version: number; parent: string | null;
-  schema: 'integer-series/1'; protocol: 'bounded-stack/1'; steps: number; depth: number;
-  unit: string; program: string; dependencies: string[];
+  schema: Schema; protocol: Protocol; steps: number; depth: number;
+  unit: string; program: string; dependencies: string[]; operators?: string[];
 }
-export interface ComputeRun { id: number; method: string; milli: number; runner: string }
+/** realm is the package path of an application realm that recorded the run, or null for an account. */
+export interface ComputeRun { id: number; method: string; milli: number; runner: string; realm?: string | null }
 export interface ComputeReplay { id: number; milli: number; matches: boolean }
 export interface ComputeRead<T> { item: T; chain: string; realm: string; observedHeight: number }
 
@@ -39,7 +48,7 @@ export interface IndexStatus {
   indexedBlockTime?: string | null; observedHead?: number | null; lag?: number | null; checkedAt?: string | null;
 }
 
-export type DiscoveryKind = 'dataset' | 'model' | 'run' | 'compute-method' | 'compute-run';
+export type DiscoveryKind = 'dataset' | 'model' | 'run' | 'compute-method' | 'compute-run' | 'compute-operator';
 export interface DiscoveryItem {
   sequence: number; kind: DiscoveryKind; id: string; version: number; owner: string;
   dataset: string | null; model: string | null; hash: string; eventIndex: number; height: number;
@@ -47,7 +56,7 @@ export interface DiscoveryItem {
 export interface Discovery { index: IndexStatus; items: DiscoveryItem[]; nextBefore: number | null }
 
 export interface ReceiptEvent {
-  type: 'DatasetPublished' | 'ModelPublished' | 'ExecutionRecorded' | 'ComputeMethodPublished' | 'ComputeExecutionRecorded';
+  type: 'DatasetPublished' | 'ModelPublished' | 'ExecutionRecorded' | 'ComputeMethodPublished' | 'ComputeExecutionRecorded' | 'ComputeOperatorRegistered';
   realm: string; index: number; [field: string]: string | number;
 }
 export interface Receipt {
@@ -73,8 +82,9 @@ export interface RunProof {
   schema: 'livinggraph/run-proof/1' | 'livinggraph/compute-proof/1';
   chain: string;
   run: Run | ComputeRun;
-  source: {realm: string; file: string; sha256: string}[];
-  replay: {realm: Replay | ComputeReplay; independentlyCalculatedMilli: number};
+  source: {realm: string; file: string; sha256: string; operator?: string}[];
+  /** independentlyCalculatedMilli is null when a realm operator was used: only the chain replay recomputes it. */
+  replay: {realm: Replay | ComputeReplay; independentlyCalculatedMilli: number | null};
   transaction: {hash: string; rawBase64: string; height: number; blockHash: string; blockTime: string; index: number; event: ReceiptEvent};
   verification: string;
   input?: ProofInput; inputs?: ProofInput[]; model?: Model; methods?: ComputeMethod[];

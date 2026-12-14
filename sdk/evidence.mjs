@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
-import {datasetID, integer} from './client.mjs';
-import {calculateProgram, computeInputs, computeRead} from './compute.mjs';
+import {MAX_OBSERVATIONS, SCHEMAS, datasetID, integer, observation} from './client.mjs';
+import {OperatorRequired, PROTOCOLS, calculateProgram, computeInputs, computeOperators, computeRead} from './compute.mjs';
 import {receiptFromRPC} from './receipt.mjs';
 import {transactionID} from './transaction-id.mjs';
 
@@ -73,16 +73,31 @@ export async function indexedEvent(client, block, receipt, tx, event) {
       computeInputs(client, run.method, observedHeight), computeRead(client, 'replay', id),
       sourceDigest(client, client.datasetRealm, 'dataset.gno'), sourceDigest(client, client.computeRealm, 'compute.gno'),
     ]);
-    const calculated = calculateProgram(run.method, definitions, data);
-    if (!replay?.matches || replay.milli !== run.milli || run.milli !== calculated) throw new Error('Compute results disagree.');
+    const calculated = calculateOrNull(run.method, definitions, data);
+    if (!replay?.matches || replay.milli !== run.milli || (calculated !== null && run.milli !== calculated)) throw new Error('Compute results disagree.');
     const method = definitions.get(run.method);
+    const operators = await operatorSources(client, definitions);
     const proof = {schema: 'livinggraph/compute-proof/1', chain: client.chain, run, methods: [...definitions.values()],
       inputs: [...data.values()].map(revision => proofInput(client, revision)), source: [
         {realm: client.datasetRealm, file: 'dataset.gno', sha256: datasetSource},
-        {realm: client.computeRealm, file: 'compute.gno', sha256: computeSource}],
+        {realm: client.computeRealm, file: 'compute.gno', sha256: computeSource}, ...operators],
       replay: {realm: replay, independentlyCalculatedMilli: calculated}, transaction: proofTransaction(block, receipt, tx, event),
-      verification: proofVerification};
+      verification: calculated === null ? operatorVerification : proofVerification};
     return {kind: 'compute-run', id: String(id), version: method.version, owner: run.runner, dataset: method.dataset, model: method.id, proof};
+  }
+  if (event.type === 'ComputeOperatorRegistered') {
+    const name = datasetID(event.operator);
+    const {items} = await computeOperators(client, 0);
+    let found = items.find(item => item.name === name);
+    for (let offset = 20; !found && items.length === 20; offset += 20) {
+      const page = await computeOperators(client, offset);
+      found = page.items.find(item => item.name === name);
+      if (page.items.length < 20) break;
+    }
+    if (!found || found.realm !== event.realm) throw new Error('Operator registration did not reconcile with its realm.');
+    // Only the address that owns a gno.land/r/<address>/ namespace can deploy there, so it names the author.
+    const owner = /^gno\.land\/r\/(g1[023456789acdefghjklmnpqrstuvwxyz]{38})\//.exec(found.realm)?.[1] ?? '';
+    return {kind: 'compute-operator', id: name, version: 1, owner, dataset: '', model: null};
   }
   if (event.type === 'DatasetPublished') {
     const id = datasetID(event.dataset);
@@ -129,13 +144,54 @@ export async function indexedEvent(client, block, receipt, tx, event) {
 }
 
 const proofVerification = 'RPC block and execution result reconciled against immutable realm records and independent arithmetic';
+const operatorVerification = 'RPC block and execution result reconciled against immutable realm records and the chain replay; realm operators run only in Gno, so arithmetic was not recomputed offline';
+
+function calculateOrNull(root, definitions, data) {
+  try {
+    return calculateProgram(root, definitions, data);
+  } catch (error) {
+    if (error instanceof OperatorRequired) return null;
+    throw error;
+  }
+}
+
+/** Source digests of every realm operator a run used, so a reader can inspect the exact code that ran. */
+async function operatorSources(client, definitions) {
+  const names = new Set([...definitions.values()].flatMap(method => method.operators ?? []));
+  if (!names.size) return [];
+  const registered = new Map();
+  for (let offset = 0; registered.size < names.size; offset += 20) {
+    const {items, total} = await computeOperators(client, offset);
+    for (const item of items) registered.set(item.name, item);
+    if (!items.length || offset + 20 >= total) break;
+  }
+  return Promise.all([...names].map(async name => {
+    const item = registered.get(name);
+    if (!item) throw new Error('A run used an unregistered operator.');
+    const file = await operatorFile(client, item.realm);
+    return {realm: item.realm, file, operator: name, sha256: await sourceDigest(client, item.realm, file)};
+  }));
+}
+
+async function operatorFile(client, realm) {
+  const result = await client.request('abci_query', {path: 'vm/qfile', data: Buffer.from(realm).toString('base64'), height: '0', prove: false});
+  const listing = result.response?.ResponseBase;
+  const files = typeof listing?.Data === 'string' ? Buffer.from(listing.Data, 'base64').toString('utf8').split('\n') : [];
+  const file = files.find(name => /^[a-z0-9_]+\.gno$/.test(name) && !name.endsWith('_test.gno') && !name.endsWith('_filetest.gno'));
+  if (listing?.Error || !file) throw new Error('Operator source unavailable.');
+  return file;
+}
 
 export function proofInput(client, revision) {
-  const canonical = JSON.stringify(['livinggraph/inputs/1', client.chain, client.datasetRealm, revision.id, revision.version, revision.values]);
+  const schema = revision.schema ?? 'integer-series/1';
+  // Integer inputs keep their original digest; decimal inputs commit to their schema too.
+  const canonical = schema === 'integer-series/1'
+    ? JSON.stringify(['livinggraph/inputs/1', client.chain, client.datasetRealm, revision.id, revision.version, revision.values])
+    : JSON.stringify(['livinggraph/inputs/2', client.chain, client.datasetRealm, schema, revision.id, revision.version, revision.values]);
   const documentation = revision.documentation ?? {id: revision.id, version: revision.version, unit: null, source: null, license: null};
   const documentationHash = digest(JSON.stringify(['livinggraph/input-documentation/1', digest(canonical), documentation.unit,
     documentation.source, documentation.license]));
-  return {realm: client.datasetRealm, ...revision, schema: 'integer-series/1', canonical, sha256: digest(canonical), documentation, documentationHash};
+  return {realm: client.datasetRealm, ...revision, schema, canonical, sha256: digest(canonical), documentation, documentationHash};
 }
 
 function proofTransaction(block, receipt, tx, event) {
@@ -168,9 +224,10 @@ export function verifyProof(proof) {
   const data = new Map();
   for (const input of inputs) {
     const key = `${datasetID(input.id)}/${integer(input.version, 1)}`;
-    if (data.has(key) || input.schema !== 'integer-series/1' || !source.some(entry => entry.realm === input.realm && entry.file === 'dataset.gno') ||
-        !Array.isArray(input.values) || !input.values.length || input.values.length > 32 ||
-        input.values.some(value => typeof value !== 'number' || integer(value, -1e6, 1e6) !== value)) throw new Error('Invalid pinned input.');
+    if (data.has(key) || !SCHEMAS.has(input.schema) || !source.some(entry => entry.realm === input.realm && entry.file === 'dataset.gno') ||
+        !Array.isArray(input.values) || !input.values.length || input.values.length > MAX_OBSERVATIONS ||
+        input.values.some(value => typeof value !== 'number' || observation(String(value)) !== value) ||
+        (input.schema === 'integer-series/1') !== input.values.every(Number.isInteger)) throw new Error('Invalid pinned input.');
     const {canonical, sha256, documentationHash} = proofInput({chain, datasetRealm: input.realm}, input);
     if (canonical !== input.canonical || sha256 !== input.sha256) throw new Error('Pinned input digest does not match.');
     if (documentationHash !== input.documentationHash || input.documentation?.id !== input.id || input.documentation?.version !== input.version) {
@@ -181,10 +238,17 @@ export function verifyProof(proof) {
   let calculated;
   if (computed) {
     if (event.method !== run.method || !Array.isArray(proof.methods) || !proof.methods.length || proof.methods.length > 96 ||
-        proof.methods.some(method => method.schema !== 'integer-series/1' || method.protocol !== 'bounded-stack/1')) throw new Error('Invalid proof methods.');
+        proof.methods.some(method => !SCHEMAS.has(method.schema) || !PROTOCOLS.has(method.protocol))) throw new Error('Invalid proof methods.');
     const definitions = new Map(proof.methods.map(method => [datasetID(method.id), method]));
     if (definitions.size !== proof.methods.length) throw new Error('Duplicate proof method.');
-    calculated = calculateProgram(run.method, definitions, data);
+    calculated = calculateOrNull(run.method, definitions, data);
+    if (calculated === null) {
+      // A realm operator cannot be recomputed offline. The proof must name its source and rest on the chain replay.
+      const used = new Set(proof.methods.flatMap(method => (method.program ?? '').split(',').filter(op => op.startsWith('x:')).map(op => op.slice(2))));
+      if (!used.size || [...used].some(name => !source.some(entry => entry.operator === name)) || replay.independentlyCalculatedMilli !== null ||
+          replay.realm?.matches !== true || replay.realm.milli !== milli || replay.realm.id !== id) throw new Error('Proof result does not reproduce.');
+      return {schema, chain, run: id, milli, hash: transactionID(transaction.hash).hex, offline: 'chain-replay-only', operators: [...used]};
+    }
   } else {
     const {input, model} = proof;
     if (event.model !== run.model || run.model !== model.id || run.version !== input.version ||

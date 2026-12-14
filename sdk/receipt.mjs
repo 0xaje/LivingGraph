@@ -7,6 +7,7 @@ const eventFields = new Map([
   ['ExecutionRecorded', ['run', 'model', 'version', 'milli']],
   ['ComputeMethodPublished', ['method', 'dataset', 'version', 'protocol']],
   ['ComputeExecutionRecorded', ['run', 'method', 'milli']],
+  ['ComputeOperatorRegistered', ['operator', 'realm']],
 ]);
 const knownFailures = new Map([
   ['publisher or expected version does not match', 'Check the dataset owner and expected current version.'],
@@ -14,12 +15,17 @@ const knownFailures = new Map([
   ['unknown dataset version', 'That dataset version does not exist.'],
   ['unknown dataset', 'That dataset ID does not exist.'],
   ['unknown model', 'That model ID does not exist.'],
-  ['invalid observation', 'One of the observations is out of range or is not a whole number.'],
+  ['invalid observation', 'One of the observations is out of range or has more than three decimal places.'],
   ['invalid revision documentation', 'The unit, source or license is not in the accepted form.'],
   ['publish requires a user and a valid dataset ID', 'Use a user account and a valid dataset ID.'],
   ['dataset does not exist', 'That dataset does not exist yet. Publish it with expected version 0.'],
-  ['invalid dataset length', 'A revision holds 1 to 32 observations.'],
-  ['too many observations', 'A revision holds 1 to 32 observations.'],
+  ['invalid dataset length', 'A revision holds 1 to 120 observations.'],
+  ['too many observations', 'A revision holds 1 to 120 observations.'],
+  ['decimal revision requires the compute realm', 'Classic methods read whole numbers only. Use a composed method for a revision with decimals.'],
+  ['an operator requires a registering realm, a valid name and a function', 'Operators are registered by a realm, not by an account.'],
+  ['operator name already registered', 'That operator name is taken.'],
+  ['unknown operator', 'The program uses an operator that no realm has registered.'],
+  ['trend needs at least two observations', 'Trend needs at least two observations.'],
   ['unknown algorithm', 'The algorithm must be mean or peak.'],
   ['record requires a user', 'Runs must be recorded from a user account.'],
   ['method requires a user, an unused ID, and an exact revision', 'Use a user account, an unused method ID and an existing revision.'],
@@ -35,6 +41,7 @@ const knownFailures = new Map([
   ['the compute program must return one value', 'The program is not well formed: it must leave exactly one value.'],
   ['invalid constant', 'The program is not well formed: a constant is out of range.'],
   ['unknown compute instruction', 'The program is not well formed: it uses an unknown instruction.'],
+  ['only the report\'s author can cite', 'Only the report\'s author can cite in it.'],
 ]);
 
 function validAttribute(key, value) {
@@ -42,7 +49,8 @@ function validAttribute(key, value) {
   if (key === 'version' || key === 'run') return /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value));
   if (key === 'milli') return /^(?:0|-?[1-9]\d{0,9})$/.test(value) && Math.abs(Number(value)) <= 1e9;
   if (key === 'algorithm') return value === 'mean' || value === 'peak';
-  if (key === 'protocol') return value === 'bounded-stack/1';
+  if (key === 'protocol') return value === 'bounded-stack/1' || value === 'bounded-stack/2';
+  if (key === 'realm') return /^gno\.land\/r\/[a-z0-9_]+(?:\/[a-z0-9_]+)*$/.test(value) && value.length <= 256;
   if (key === 'parent' && value === '') return true;
   return /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(value);
 }

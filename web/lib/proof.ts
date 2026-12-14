@@ -1,5 +1,5 @@
 // Browser port of sdk/evidence.mjs verifyProof: checks a downloaded proof with Web Crypto, trusting no server.
-import {calculateProgram, classicMilli} from './compute.ts';
+import {OperatorRequired, calculateProgram, classicMilli} from './compute.ts';
 import {transactionID} from './tx-id.js';
 
 const enc = new TextEncoder();
@@ -28,7 +28,15 @@ function slug(v: unknown): string {
   return v;
 }
 
-export interface VerifiedProof { schema: string; chain: string; run: number; milli: number; hash: string; checks: string[] }
+export interface VerifiedProof {
+  schema: string; chain: string; run: number; milli: number; hash: string; checks: string[];
+  /** Set when a realm operator was used: the arithmetic rests on the chain replay, not on this browser. */
+  chainReplayOnly?: string[];
+}
+const OBSERVATION = /^-?(?:0|[1-9]\d{0,6})(?:\.\d{0,2}[1-9])?$/;
+function observationValue(v: unknown): boolean {
+  return typeof v === 'number' && OBSERVATION.test(String(v)) && Math.abs(v) <= 1e6;
+}
 
 /** Throws with a plain reason when any check fails. */
 export async function verifyProof(proof: any): Promise<VerifiedProof> {
@@ -58,10 +66,13 @@ export async function verifyProof(proof: any): Promise<VerifiedProof> {
   const data = new Map<string, {values: number[]; unit: string | null}>();
   for (const input of inputs) {
     const key = `${slug(input.id)}/${int(input.version, 1)}`;
-    if (data.has(key) || input.schema !== 'integer-series/1' || !source.some((e: any) => e.realm === input.realm && e.file === 'dataset.gno') ||
-        !Array.isArray(input.values) || !input.values.length || input.values.length > 32 ||
-        input.values.some((v: unknown) => typeof v !== 'number' || int(v, -1e6, 1e6) !== v)) throw new Error('A pinned input is invalid.');
-    const canonical = JSON.stringify(['livinggraph/inputs/1', chain, input.realm, input.id, input.version, input.values]);
+    if (data.has(key) || !['integer-series/1', 'decimal-series/2'].includes(input.schema) ||
+        !source.some((e: any) => e.realm === input.realm && e.file === 'dataset.gno') ||
+        !Array.isArray(input.values) || !input.values.length || input.values.length > 120 || !input.values.every(observationValue) ||
+        (input.schema === 'integer-series/1') !== input.values.every(Number.isInteger)) throw new Error('A pinned input is invalid.');
+    const canonical = input.schema === 'integer-series/1'
+      ? JSON.stringify(['livinggraph/inputs/1', chain, input.realm, input.id, input.version, input.values])
+      : JSON.stringify(['livinggraph/inputs/2', chain, input.realm, input.schema, input.id, input.version, input.values]);
     const sha = await sha256Hex(canonical);
     if (canonical !== input.canonical || sha !== input.sha256) throw new Error(`The digest of ${key} does not match its values.`);
     const doc = input.documentation ?? {id: input.id, version: input.version, unit: null, source: null, license: null};
@@ -73,10 +84,26 @@ export async function verifyProof(proof: any): Promise<VerifiedProof> {
   let calculated: number;
   if (computed) {
     if (event.method !== run.method || !Array.isArray(proof.methods) || !proof.methods.length || proof.methods.length > 96 ||
-        proof.methods.some((m: any) => m.schema !== 'integer-series/1' || m.protocol !== 'bounded-stack/1')) throw new Error('The proof’s methods are invalid.');
+        proof.methods.some((m: any) => !['integer-series/1', 'decimal-series/2'].includes(m.schema) ||
+          !['bounded-stack/1', 'bounded-stack/2'].includes(m.protocol))) throw new Error('The proof’s methods are invalid.');
     const defs = new Map<string, any>(proof.methods.map((m: any) => [slug(m.id), m]));
     if (defs.size !== proof.methods.length) throw new Error('The proof repeats a method.');
-    calculated = calculateProgram(run.method, defs, data).milli;
+    try {
+      calculated = calculateProgram(run.method, defs, data).milli;
+    } catch (error) {
+      if (!(error instanceof OperatorRequired)) throw error;
+      const used = [...new Set(proof.methods.flatMap((m: any) => String(m.program ?? '').split(',').filter((op: string) => op.startsWith('x:')).map((op: string) => op.slice(2))))] as string[];
+      if (!used.length || used.some(name => !source.some((e: any) => e.operator === name)) || replay.independentlyCalculatedMilli !== null ||
+          replay.realm?.matches !== true || replay.realm.milli !== milli || replay.realm.id !== id) {
+        throw new Error('The result does not reproduce on the chain replay.');
+      }
+      for (const name of used) {
+        const entry = source.find((e: any) => e.operator === name);
+        checks.push(`Operator x:${name} from ${entry.realm}: source SHA-256 ${entry.sha256.slice(0, 12)}… recorded`);
+      }
+      checks.push('A realm operator runs only in Gno, so this browser did not recompute the result. The chain replay matched the record.');
+      return {schema, chain, run: id, milli, hash: transactionID(transaction.hash).hex, checks, chainReplayOnly: used};
+    }
   } else {
     const {input, model} = proof;
     if (event.model !== run.model || run.model !== model.id || run.version !== input.version || int(event.version, 1) !== run.version ||
