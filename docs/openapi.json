@@ -4,7 +4,7 @@
   "paths": {
     "/healthz": {"get": {"operationId": "liveness", "responses": {"200": {"description": "The process responds."}}}},
     "/readyz": {"get": {"operationId": "readiness", "responses": {"200": {"description": "Realm reads and configured index are ready."}, "503": {"description": "A realm, upstream RPC or the index is unavailable or behind its readiness budget."}}}},
-    "/metrics": {"get": {"operationId": "metrics", "responses": {"200": {"description": "Hosted-mode Prometheus metrics.", "content": {"text/plain": {"schema": {"type": "string"}}}}, "404": {"$ref": "#/components/responses/Error"}, "503": {"$ref": "#/components/responses/Error"}}}},
+    "/metrics": {"get": {"operationId": "metrics", "description": "Hosted mode only. When LIVINGGRAPH_METRICS_TOKEN is set, requires `Authorization: Bearer <token>` and answers 404 otherwise. Keep on a private monitoring path.", "responses": {"200": {"description": "Hosted-mode Prometheus metrics.", "content": {"text/plain": {"schema": {"type": "string"}}}}, "404": {"$ref": "#/components/responses/Error"}, "503": {"$ref": "#/components/responses/Error"}}}},
     "/api/config": {"get": {"operationId": "deploymentConfig", "responses": {"200": {"description": "Deployment identity and Gnoweb links."}}}},
     "/api/signing": {"get": {"operationId": "signingContext", "responses": {"200": {"description": "Readable Dataset and Model realm identities for a client-side wallet review."}, "503": {"$ref": "#/components/responses/Error"}}}},
     "/api/graph": {"get": {"operationId": "graphOverview", "responses": {"200": {"description": "Bounded first pages of datasets, models and runs."}, "503": {"$ref": "#/components/responses/Error"}}}},

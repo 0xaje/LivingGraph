@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import {hostedConfig} from '../sdk/hosting.mjs';
+import {hostedConfig, metricsAuthorized} from '../sdk/hosting.mjs';
 
 test('hosted startup requires the complete realm set and an absolute index path', async () => {
   const env = {LIVINGGRAPH_RPC_URL:'http://127.0.0.1:26657', LIVINGGRAPH_CHAIN_ID:'dev',
@@ -16,6 +16,13 @@ test('hosted startup requires the complete realm set and an absolute index path'
   const result = await hostedConfig(env);
   assert.equal(result.client.realmFor('compute'), env.LIVINGGRAPH_COMPUTE_REALM);
   assert.equal(result.startHeight, 3);
+});
+
+test('metrics require the exact bearer token when one is configured', () => {
+  assert.equal(metricsAuthorized(undefined, ''), true);
+  assert.equal(metricsAuthorized('Bearer s3cret-value', 's3cret-value'), true);
+  for (const header of [undefined, '', 'Bearer s3cret-valu', 'Bearer s3cret-value ', 'bearer s3cret-value', 's3cret-value'])
+    assert.equal(metricsAuthorized(header, 's3cret-value'), false, String(header));
 });
 
 test('the read API contract covers the registered backend paths and resolves its schema references', async () => {

@@ -45,3 +45,25 @@ The public site is the Next.js app in `web/`. It is the only process that should
 
 3. Put TLS and per-client limits at the edge in front of port 3000. `LIVINGGRAPH_PUBLIC_URL` must be the exact public origin; it is used in share images, badges and copied links.
 4. Probe the web app with `GET /status` and the read service with `/readyz`. The web app holds no keys and needs no secrets; every write is signed by the visitor in Adena.
+
+## Recommended public setup: Vercel and Railway
+
+The two processes need different hosts. The web app suits Vercel: Next.js, a CDN, preview deployments and no lasting state. The read service does not suit Vercel. It runs continuously, indexes every block and keeps a SQLite file on disk, so it needs a host with a persistent volume. Railway runs it from the repository's `Dockerfile` and `railway.json`. Any Docker host with a volume works the same way, such as Fly.io or a small VM.
+
+**Read service on Railway**
+
+1. Create a project from the GitHub repository. Railway builds the `Dockerfile` and checks `/healthz`.
+2. Add a volume mounted at `/data`. The index file defaults to `/data/evidence.sqlite`.
+3. Set the variables from the table above: the RPC, chain ID, three realm paths, Gnoweb URL and `LIVINGGRAPH_INDEX_START_HEIGHT`. Also set `LIVINGGRAPH_METRICS_TOKEN` to a long random value. With the token set, `/metrics` answers 404 to anyone who does not send `Authorization: Bearer <token>`. For Onyx, use the values recorded in `evidence/deployment.json`, starting at height 1852586.
+4. Generate a public domain. A fresh index catches up from the start height before `/readyz` turns ready. Reads and replays work during catch-up, but discovery is incomplete until then.
+
+**Web app on Vercel**
+
+1. Import the same repository and set the root directory to `web`. Keep "Include files outside the root directory in the Build Step" enabled. The `prebuild` step copies `evidence/deployment.json` and `docs/openapi.json` into `web/data/` so that they ship with the build.
+2. Set `LIVINGGRAPH_API_URL` to the Railway domain (`https://…`). Set `LIVINGGRAPH_PUBLIC_URL` to the site's public origin, then redeploy once the final domain is known.
+3. Browsers talk only to the web app. Its `/api/*` proxy forwards the allow-listed read paths to the read service from Vercel's servers.
+
+**Switching to mainnet** means changing the read service variables to `gnoland-1`, the mainnet realm paths and their start height, with a new index file such as `/data/mainnet.sqlite`. One index file belongs to one chain. The web app labels the network from the read service, so it needs no change.
+
+Per-client rate limits are not part of this setup. The read service caps concurrent work, and Vercel fronts the site. Put an edge such as Cloudflare in front of the Railway domain before heavy public traffic.
+

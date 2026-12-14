@@ -1,3 +1,4 @@
+import {timingSafeEqual} from 'node:crypto';
 import {stat} from 'node:fs/promises';
 import path from 'node:path';
 import {GnoClient, integer} from './client.mjs';
@@ -6,6 +7,14 @@ import {committedBlock, committedHeaders} from './evidence.mjs';
 
 const required = ['RPC_URL', 'CHAIN_ID', 'DATASET_REALM', 'MODEL_REALM', 'COMPUTE_REALM', 'GNOWEB_URL',
   'INDEX_DB', 'INDEX_START_HEIGHT'];
+
+/** Metrics stay private: with a token set, only `Authorization: Bearer <token>` may read them. */
+export function metricsAuthorized(header, token) {
+  if (!token) return true;
+  const expected = Buffer.from('Bearer ' + token);
+  const given = Buffer.from(String(header ?? ''));
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
 
 export async function hostedConfig(env = process.env) {
   const missing = required.map(name => `LIVINGGRAPH_${name}`).filter(name => !env[name]?.trim());

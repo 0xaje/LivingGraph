@@ -1,6 +1,5 @@
 import type {Metadata} from 'next';
-import {readFile} from 'node:fs/promises';
-import path from 'node:path';
+import deployment from '@/data/deployment.json';
 import {DocsLayout, DocSection, DocTable} from '@/components/docs/DocsLayout';
 import {ProofVerifier} from '@/components/docs/ProofVerifier';
 import {CodeBlock} from '@/components/ui/CodeBlock';
@@ -15,9 +14,9 @@ export const metadata: Metadata = {title: 'Evidence', description: 'Deployment m
 
 const toc = [{id: 'deployment', label: 'Deployment manifest'}, {id: 'transactions', label: 'Recorded transactions'}, {id: 'verify', label: 'Verify a proof'}, {id: 'tests', label: 'Test proofs'}, {id: 'reproduce', label: 'Reproduce locally'}];
 
-async function manifest() {
-  try { return JSON.parse(await readFile(path.join(process.cwd(), '..', 'evidence', 'deployment.json'), 'utf8')); } catch { return null; }
-}
+// evidence/deployment.json, copied into web/data at build time.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const manifest = async (): Promise<any> => deployment;
 
 export default async function EvidencePage() {
   const [m, config, index] = await Promise.all([manifest(), getConfig(), getIndexStatus()]);

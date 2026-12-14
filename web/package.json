@@ -7,9 +7,13 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "sync-data": "node scripts/sync-data.mjs",
+    "predev": "node scripts/sync-data.mjs",
     "dev": "next dev --port 3000",
+    "prebuild": "node scripts/sync-data.mjs",
     "build": "next build",
     "start": "next start --port 3000",
+    "pretypecheck": "node scripts/sync-data.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types lib/**/*.test.ts"
   },

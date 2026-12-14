@@ -1,0 +1,9 @@
+*
+!package.json
+!app/
+!sdk/
+!scripts/start-hosted.mjs
+!scripts/check-hosting.mjs
+!scripts/backup-index.mjs
+app/**/*.test.mjs
+sdk/**/*.test.mjs

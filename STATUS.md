@@ -13,7 +13,7 @@ Updated 2026-12-14. Evidence for each claim is in [evidence/README.md](evidence/
 ## Open
 
 1. **Mainnet deployment.** According to the organizer's December 11 update, judging and prizes require a mainnet deployment. The deployer has no mainnet balance yet; the estimated budget is about 7 GNOT. Uploads and the demonstration wait for funds and the owner's explicit approval. The final funding screening closes December 16 at 02:00 WAT, and submissions close December 18 at 02:00 WAT. [Research](docs/RESEARCH.md)
-2. **Public hosting.** The site and read service have run only on this machine (ports 3001 and 4175 for Onyx). No provider, domain or public origin has been chosen. Performance budgets have not been measured on public infrastructure.
+2. **Public hosting.** Prepared for Vercel (web app) and Railway (read service). The container file set was run locally against Onyx: health, replay, catch-up and the metrics token all behaved. The accounts and domains are not created yet. Performance budgets have not been measured on public infrastructure. [Hosting](docs/HOSTING.md)
 3. **Independent ownership on mainnet.** On Onyx one deployer published both the datasets and the base method. A mainnet demonstration is stronger with separate data, method and challenger accounts.
 4. **Legal pages** are drafts for the owner's review. Repository visibility, public launch, real-fund spending and the competition submission need the owner's approval.
 

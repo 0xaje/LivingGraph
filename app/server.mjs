@@ -5,6 +5,7 @@ import {computeRead} from '../sdk/compute.mjs';
 import {proofInput} from '../sdk/evidence.mjs';
 import {hostedConfig} from '../sdk/hosting.mjs';
 import {serviceMetrics} from '../sdk/service-metrics.mjs';
+import {metricsAuthorized} from '../sdk/hosting.mjs';
 import {transactionID} from '../sdk/transaction-id.mjs';
 
 const datasetRealm = process.env.LIVINGGRAPH_DATASET_REALM ?? 'gno.land/r/livinggraph/dataset';
@@ -55,6 +56,7 @@ if (index) void syncIndex();
 let inFlight = 0;
 let overloads = 0;
 const metrics = hosted ? serviceMetrics() : null;
+const metricsToken = process.env.LIVINGGRAPH_METRICS_TOKEN ?? '';
 
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
@@ -92,6 +94,7 @@ const server = createServer({headersTimeout: 10000, requestTimeout: 15000, conne
     return json(res, 400, {error: 'Invalid request URL.'});
   }
   if (metrics && url.pathname === '/metrics') {
+    if (!metricsAuthorized(req.headers.authorization, metricsToken)) return json(res, 404, {error: 'Not found.'});
     let payload;
     try { payload = metrics.render({inFlight, overloads, syncErrors, index: index.status()}); }
     catch { return json(res, 503, {error: 'The metrics snapshot is unavailable.'}); }
@@ -287,6 +290,9 @@ async function readAPI(url, res) {
 }
 server.listen(listenPort, process.env.HOST ?? '127.0.0.1', () => {
   console.info('LivingGraph explorer is listening on port %s.', listenPort);
+  const host = process.env.HOST ?? '127.0.0.1';
+  if (metrics && !metricsToken && !['127.0.0.1', '::1', 'localhost'].includes(host))
+    console.warn('Metrics are served without a token on %s. Set LIVINGGRAPH_METRICS_TOKEN before exposing this port.', host);
 });
 function shutdown() {
   if (indexTimer) clearInterval(indexTimer);
