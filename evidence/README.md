@@ -118,3 +118,12 @@ ADR 0005 (`decimal-series/2`, `bounded-stack/2`, `realm-operator/1`, drift) and 
 
 - Local read service on gnodev with the BLS story, `loadBackend` from `scripts/backend-load.mjs`: indexed routes 600 requests at concurrency 16, p95 18.75 ms; live Gno reads 160 at 8, p95 40.61 ms; sustained mixed load for 15 s at 12, 14,615 requests, 973 per second, p95 25.38 ms, p99 38.70 ms, no failures.
 - Public site, measured lightly to respect the free plans: 80 requests at concurrency 4 across `/api/graph`, Gno replays of a run and a composed run, a proof download and discovery, through https://livinggraph.vercel.app to Render to Onyx at 14:00 UTC. All succeeded; p50 477 ms, p95 789 ms, max 2,035 ms.
+
+## Version 2 on Onyx · 2026-12-14
+
+The BLS story signed on `onyx-1` by three accounts with `scripts/release.ps1 story`: steward `g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e` (dataset, model and compute realms, flat under its namespace), author `g19x5flpa6qgmnrgsewlxe35ne9derxk6k2rpk0l` (the `report` realm) and challenger `g1pg7xltgmunfhyk9vlur4jzmr6yjw80rt3erys5` (the `iqr` operator realm). Blocks 1,857,227 to 1,857,572; every hash is in [the deployment manifest](deployment.json) under `onyxV2`.
+
+- Onyx and gnoland-1 report `code_submission_policy` "inert": a new package is parked until the gpao approver oracle type-checks and enables it. Deployments sent with a 1000ugnot deposit ceiling stayed parked (`vm/qpkgmeta_json` status `inert`, "waiting for a package approver"); with a 10 GNOT ceiling each went live within minutes, and the script waited for status `live` before the next step.
+- A local read service on the new realms (index from block 1,857,227) asserted the values from the BLS extract: model runs 48.666, 15.083 and 108.000; compute runs 584.000 (recorded through the report realm), 37.155, −403.000, 11.170 (the Gno operator `x:iqr`) and −2.541; every Gno replay a match; drift for `jobs-added-2025` 584.000 on v1 and 181.000 on v2; the operator registry lists `iqr` from the challenger's realm.
+- `vm/qrender` of the report realm replays its citation in Gno and prints "The data was corrected after this was cited. On v2 the same method gives 181.000 thousand-jobs (-403.000)."
+
