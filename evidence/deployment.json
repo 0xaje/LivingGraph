@@ -47,6 +47,146 @@
       "observedHeight": 1852656,
       "stagedSourceVerified": true,
       "callable": true
+    },
+    "demo": {
+      "date": "2026-12-14",
+      "signers": {
+        "owner": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+        "contributor": "g17h5z8tts285f9q8j5v2n8n05y9kz8w4w2ewpzk"
+      },
+      "transactions": [
+        {
+          "label": "Publish rainfall v1",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/dataset",
+          "func": "PublishDocumented",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852940,
+          "hash": "B0CB6F98D62A52D14A2D4D7B81274F14860F00D8D07227359C5C84876CE3F2EA",
+          "result": "success"
+        },
+        {
+          "label": "Create rainfall-mean",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Create",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852941,
+          "hash": "993F9DF28B18B3572FFED5D848AEBE0B14287A226BEA0CC1F8B97BEA8B1CDE2E",
+          "result": "success"
+        },
+        {
+          "label": "Record rainfall-mean on v1 (run 1, 20.000)",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Record",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852942,
+          "hash": "908B34C97EB83393CE489DED0D7E812714FB70B27BF4EF6D3E5EE509E2D2934B",
+          "result": "success"
+        },
+        {
+          "label": "Publish corrected rainfall v2",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/dataset",
+          "func": "PublishDocumented",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852943,
+          "hash": "8EE632A9F2C0DD9E1D185A6E427BA6A857E4E53FF1DFAA7D4F472D26211F9F5D",
+          "result": "success"
+        },
+        {
+          "label": "Record rainfall-mean on v2 (run 2, 36.000)",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Record",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852944,
+          "hash": "20BD8A0126537FE64BAD66052DAB6128533CE6D6D51261F2E50F83E08C7BBAE4",
+          "result": "success"
+        },
+        {
+          "label": "Publish initial-mean",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/compute",
+          "func": "Publish",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852945,
+          "hash": "972748828F59C15D97276ED55007C637BD6879AE3E2A72023B79F7F8D6EDC8F1",
+          "result": "success"
+        },
+        {
+          "label": "Compose change-in-mean",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/compute",
+          "func": "Publish",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852946,
+          "hash": "FB3904EFAACBA44B0B75E231A011A2CFCB3C8D1043986B810C11362551A6B078",
+          "result": "success"
+        },
+        {
+          "label": "Record change-in-mean (composed run 1, 16.000)",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/compute",
+          "func": "Record",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852947,
+          "hash": "238D8C330E1B3218029F16C5FD387E69A7C67811936BA12A0D532D4F22609CE1",
+          "result": "success"
+        },
+        {
+          "label": "Publish temperature-c v1",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/dataset",
+          "func": "PublishDocumented",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852949,
+          "hash": "D26182C2DA09AB77492E40E362B34D2686B1C97719CC83DD222AD59E5AF8451D",
+          "result": "success"
+        },
+        {
+          "label": "Create temperature-mean",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Create",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852950,
+          "hash": "24B4C845EA0EFB328315977D7AA6BAE35529ABFD17BEE20AF0008884A72B70BE",
+          "result": "success"
+        },
+        {
+          "label": "Record temperature-mean on v1 (run 3, 5.000)",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Record",
+          "signer": "g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj",
+          "confirmedHeight": 1852951,
+          "hash": "E8C847C7B1C30BB28BCD99B26638910CBA5F1E22C9F933EEB50A126921E04A93",
+          "result": "success"
+        },
+        {
+          "label": "Fork rainfall-peak from rainfall-mean (Adena, via the web app)",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Fork",
+          "signer": "g17h5z8tts285f9q8j5v2n8n05y9kz8w4w2ewpzk",
+          "confirmedHeight": 1853001,
+          "hash": "09D07A6453F1A52967AF21C426C7E573698F5F6006236FA7446FC8F536F68920",
+          "result": "success"
+        },
+        {
+          "label": "Record rainfall-peak on v2 (run 4, 48.000; Adena, via the web app)",
+          "realm": "gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model",
+          "func": "Record",
+          "signer": "g17h5z8tts285f9q8j5v2n8n05y9kz8w4w2ewpzk",
+          "confirmedHeight": 1853112,
+          "hash": "1750A01DA187ABF7EE137E7027D3652F6121E7D044649CF0A3C9E4290B072902",
+          "result": "success"
+        }
+      ],
+      "replays": {
+        "run1": "20.000 match",
+        "run2": "36.000 match",
+        "run3": "5.000 match",
+        "run4": "48.000 match",
+        "computeRun1": "16.000 match"
+      },
+      "proofsVerifiedOffline": [
+        "run 1",
+        "run 2",
+        "run 3",
+        "run 4",
+        "compute-run 1"
+      ]
     }
   },
   "mainnet": {

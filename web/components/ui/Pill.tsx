@@ -22,7 +22,7 @@ export function Pill({tone = 'neutral', children, className, icon}: {tone?: Tone
 
 export function Eyebrow({children, rule = false, className}: {children: ReactNode; rule?: boolean; className?: string}) {
   return (
-    <div className={cn('eyebrow text-ink-3 flex items-center gap-3', className)}>
+    <div className={cn('eyebrow text-ink-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 [overflow-wrap:anywhere]', className)}>
       {rule && <span aria-hidden="true" className="w-6 h-px bg-accent" />}
       {children}
     </div>
