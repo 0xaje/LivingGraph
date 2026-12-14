@@ -1,20 +1,25 @@
 # LivingGraph design system
 
+The live reference is the site's brand page (`/brand`, source `web/app/(site)/brand/page.tsx`). This file records the direction and the rules the code follows.
+
 ## Direction
 
-A record from a working research instrument. The landing page begins with a simple human idea: decisions outlive the data that produced them. The execution trail next to it makes that problem tangible with named dataset revisions, authored methods and recorded outputs. The visitor can follow the current input, replay a historical run in Gno, and compare a fork on the same revision.
+A record from a working research instrument. The home page opens with a human idea: decisions outlive the data that produced them. Every result appears as a **Result Record**, a paper card that names its value, unit, method, pinned revision, recorder, block and chain. When Gno replays a result and it matches, a "Replayed in Gno · match" stamp appears. The **Story Graph** on the home page walks through a real trail step by step. The **Atlas** shows the same relationships as a graph and as an equivalent sortable list.
 
-The primary display face is Space Grotesk, with an italic Instrument Serif line for the editorial voice. Both open fonts are served from the project. Monospace is reserved for execution metadata. Night ink, lilac, and pale mint form the dark theme. The light theme uses lavender paper and deep ink with a dark instrument in both modes. A warm amber signal identifies the fork. The assembled dot mark remains the compact identity.
+## Type and colour
 
-## Reference observations
-
-- Perkz uses a visual holder pass and a sample reward to make ownership tangible before explaining the system. Its share and holding-time controls demonstrate cause and effect. It identifies live reads and labels sample offers. LivingGraph uses a dataset's execution trail as its own concrete object. [Perkz](https://perkz.fun/)
-- Clobell's landing page uses the week dial and current session to orient the visitor, then a timeline, scenario controls and linked receipts to move from story to verification. The public source describes a Next.js frontend, a TypeScript engine, published contracts and pinned receipts. LivingGraph uses direct Gno reads and a compact working trail with recorded, replayed and compared results. [Clobell](https://clobell.xyz/) · [Architecture](https://github.com/0xaje/Clobell)
+- Display and wordmark: Newsreader, with an italic line for the editorial voice. Interface: Schibsted Grotesk. Execution metadata such as hashes, blocks, realm paths and values: IBM Plex Mono. The fonts load through `next/font`.
+- Each colour has a single role in both themes: Ink is the page, Paper is the Result Record, Accent is actions and pinned rings, Verified marks matches only, Fork is the amber used for forks and lineage, and Danger marks failures and mismatches. The light-theme values pass WCAG 2.2 AA contrast on the surfaces where they appear. `web/scripts/ui-sweep.mjs` checks this.
+- The mark is a set of concentric revision rings around a core. Downloadable SVGs are on `/brand`.
 
 ## Interaction and evidence
 
-The hero reads the configured network, chooses a connected execution trail and names the source and observed block. An explicitly started walkthrough moves through the available states. The connecting lines identify actual input and model relationships. The historical step requests Gno replay and reports whether its result matches. Comparison requires a parent and fork that recorded against the same revision. The observation chart shows the exact values returned for the selected revision. Record and input links open the explorer, with the revision pinned where applicable.
+- A status must show what produced it. Every page shows the network pill (local, testnet or mainnet) and the observed block. Development data is labelled as such. A match appears only after a Gno replay or the browser recomputation has returned one.
+- The reading path never needs a wallet. Adena is only asked for after **Connect Adena** or **Sign in Adena**. A missing receipt never triggers a second signature.
+- Contribute is a five-step flow: Choose, Prepare, Review, Sign, Receipt. Review shows exactly what Adena will sign. The receipt tracks Signed, Broadcast, In block and Executed by exact hash.
+- Shapes, labels and dashed fork connectors complement colour. Reduced motion stops moving signals and animated counters. Every scrolling region can be reached by keyboard. Layouts hold at 360 px.
+- Empty, partial, stale and unavailable states say which of these they are and what to do next.
 
-The explorer retains a list alternative. Shapes, labels, and differentiated connectors complement color. Theme tokens cover reading, statuses and focus. Reduced motion disables moving signals and animated chart entry. Empty deployments show how to start a trail and unavailable nodes retain an explicit status. The browser requests a read refresh while visible without resetting a walkthrough on unchanged records.
+## History
 
-Use the original mark for the favicon and link the source and revision where showing a recorded result. Public marketing assets should use verified instances from this same workflow.
+The first explorer in `app/public` used Space Grotesk and Instrument Serif. Its references were Perkz's ownership walkthrough ([perkz.fun](https://perkz.fun/)) and Clobell's timeline and receipts ([clobell.xyz](https://clobell.xyz/)). It remains in the repository for the signed local proof and for parity with native Gnoweb. [ADR 0004](docs/adr/0004-next-frontend.md) records the move to the Next.js app.

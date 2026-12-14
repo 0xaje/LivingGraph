@@ -7,3 +7,5 @@
 **Alternatives.** Server-side signing would require custody. An indexer is appropriate for searching transactions or tracking other accounts automatically. Exact RPC lookup can support the demo and native deployment receipts without adding an indexing service.
 
 **Tradeoff.** This integration targets Adena's injected API. Disposable browser fixtures exercise the signing request and real chain receipts. A funded operator must approve the extension in the actual release browser. Receipt verification trusts the selected node for inclusion and execution.
+
+**Update (2026-12-14).** The web app now offers the compute calls too. The real extension approved a fork and a run on Onyx at blocks 1,853,001 and 1,853,112. See [evidence](../../evidence/README.md).

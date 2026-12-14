@@ -78,3 +78,12 @@ The [signed local receipts](local-proof.json) include local transaction hashes, 
 - `node scripts/stage-realms.mjs g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj .local/stage-mainnet` produced files identical to the stage verified on Onyx (SHA-256 `569055f8…`, `a01824f1…`, `2094aad1…`).
 - The signing path of `scripts/release.ps1` ran end to end on the local development chain with the public gnodev `test1` key and a throwaway password. Three uploads and three calls each ran a simulation, took their gas and fee from it, and confirmed. The uploads cost 1.52, 1.57 and 1.56 GNOT, almost all storage deposit, and the calls cost 0.10 to 0.27 GNOT. A wrong password was refused before signing. Nothing was sent to mainnet.
 
+## Documentation audit · 2026-12-14
+
+The repository documents were checked against the code, the web app's labels and the Onyx results. STATUS, DESIGN, WALLET, DEMO, BACKEND, CREDENTIALS, MAINNET, ARCHITECTURE, PRODUCT, the README and two ADR updates were corrected. The Evidence page now lists all 16 recorded Onyx transactions. The audit found no broken relative links. Verification on Windows 11:
+
+- `gno test ./chain/dataset ./chain/model ./chain/compute` (Gno v1.8.1 source build): ok, ok, ok.
+- `npm test` (Node 26.14.0): 36 of 36 passed. `npm run check` passed.
+- `npm --prefix web test`: 19 of 19 passed. Type check clean. `next build` compiled.
+- `node web/scripts/ui-sweep.mjs` (Chrome, axe-core 4.14.1): 156 page checks with 0 problems on the local development chain, and 96 with 0 problems against Onyx.
+

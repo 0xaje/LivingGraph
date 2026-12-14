@@ -38,9 +38,6 @@ Threats include stale writes, spoofed network, off-chain data substitution, impo
 
 ## Roadmap and sustainability
 
-1. Prove the two-realm boundary and a real end-to-end result with signed local and Onyx calls. Make historical and fork behavior visible in Gnoweb and the graph.
-2. Add verified wallet flows, indexed transaction evidence, stable routes, paginated discovery, user workspaces and deployment checks. Measure accessibility and performance.
-3. Define content-addressed off-chain data manifests and independently deployed module compatibility. Validate DAG resolution, deployment identity and admission limits before widening execution.
-4. Support app distribution, team and research workflows, public audit exports, monitoring and archive resilience. Evaluate community governance and interoperation after the protocol stabilizes.
+Phases 1 and 2 of the original plan are complete on Onyx: the realm boundary, signed end-to-end results, historical and fork behaviour in Gnoweb and the graph, wallet flows, indexed evidence, stable routes, discovery and workspaces. The current plan is in [the roadmap](ROADMAP.md).
 
 The public protocol should support independent clients. Explore revenue from hosted indexing, institutional SLA and managed contributor workspaces after verifying user needs and unit costs. Avoid mandatory subscriptions or token incentives for basic public contribution.

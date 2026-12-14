@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Evidence page lists every recorded deployment and demonstration transaction, linked to its receipt, and no longer says that no public deployment exists.
+- Added `scripts/release.ps1` for checked, simulated and confirmed gnokey releases, and a roadmap (`docs/ROADMAP.md`). Brought the status, design, wallet, demo, backend, credentials and mainnet docs in line with the web app and the Onyx results.
 - Recorded the Onyx testnet contributions, including the first fork and run signed through the web app with the Adena extension.
 - Fixed "Record a run of …" on a Contribute receipt, which appeared to do nothing.
 - Long testnet realm paths in page labels now wrap on phones instead of pushing the page sideways.

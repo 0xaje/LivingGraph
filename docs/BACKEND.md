@@ -33,7 +33,7 @@ HTTP concurrency defaults to 32 in-flight reads per process, configurable with `
 
 The `bounded-stack/1` program is a comma-separated sequence. `count`, `sum`, `mean` and `peak` read the method's pinned integer-series revision. `n:<integer>` pushes a dimensionless constant and `@<method-id>` calls a previously published method. Binary operations are `+`, `-`, `*`, `/`, `min` and `max`. Addition, subtraction, min and max require equal units. Multiplication requires a dimensionless operand, and division accepts a dimensionless denominator or matching units. There is no implicit unit conversion. The result is a signed value in thousandths, with division truncated toward zero. Publication checks stack shape, units, arithmetic and input availability. Limits are 24 instructions per method, 96 expanded instructions, four dependency levels, and ±1,000,000,000 for intermediate milli-values. Backward-only references prevent dependency cycles at publication.
 
-Use Gnoweb Actions or the documented `gnokey maketx call` flow for new compute writes. The existing Adena contribution panel remains the v1 workflow. The additional demo calls are:
+The web app's **Contribute** signs compute `Publish` (Compose a method), `Fork` and `Record` in Adena, with a browser preview of the result. Gnoweb Actions and `gnokey maketx call` work too. The original explorer's panel covers only the classic calls. The additional demo calls are:
 
 | Owner | Function and arguments | Expected result |
 | --- | --- | --- |

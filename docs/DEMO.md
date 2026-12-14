@@ -1,13 +1,14 @@
 # Demonstration · A revised dataset
 
-Use two independent, funded accounts on the configured chain. For a local rehearsal, prepare two dev accounts before gnodev starts so it can fund them. On a public chain, follow the [deployment runbook](MAINNET.md). The **Contribute** panel supports all writes in this sequence with [Adena](WALLET.md). Switch accounts in Adena and reconnect at each authorship change. Gnoweb actions and gnokey also support the sequence.
+The story needs at least two funded accounts on the same chain. For the clearest ownership story use three: Noor owns the data, Sam writes the method, and Paz challenges it. A single deployer can stand in for Noor and Sam, as it did on Onyx. Every step can be signed in the web app's **Contribute** with [Adena](WALLET.md): switch accounts in Adena and reconnect whenever the author changes. Gnoweb Actions and gnokey support the same calls. `scripts/release.ps1 demo` sends steps 1 to 5 and 7 from one gnokey key. On a public chain, follow the [mainnet runbook](MAINNET.md).
 
-1. **Noor publishes the source.** Call dataset Publish with ID rainfall, expected version 0, and 12,18,30.
-2. **Sam publishes the method.** Call model Create with ID rainfall-mean, source rainfall and algorithm mean.
-3. **Sam records the baseline.** Call model Record with ID rainfall-mean and version 0. Expected value is 20.000, pinned to v1.
-4. **Noor publishes a correction.** Call dataset Publish with rainfall, expected version 1, and 24,36,48. Another model Record using version 0 resolves v2 and yields 36.000.
-5. **Revisit the baseline.** Open the first run and choose Replay in Gno. The realm replays across the dataset boundary against v1. Choose Reproduce in browser to recalculate independently from the pinned observations. Both should return 20.000.
-6. **Noor challenges the aggregation.** Call model Fork with ID rainfall-peak, parent rainfall-mean and algorithm peak. Record rainfall-peak using version 2. Expected value is 48.000. Compare the two v2 runs in the explorer.
-7. **Inspect provenance.** The **Transactions** panel shows the committed block and a receipt link. Open a recorded run from its execution event to see the author and pinned input. Paste a gnokey transaction hash into **Track hash** to include package upload or native-action receipts.
+1. **Noor publishes the source.** Publish a dataset: `rainfall`, expected version 0, values `12,18,30`, unit `mm`, with a source and licence (`PublishDocumented`).
+2. **Sam publishes the method.** Create a method: `rainfall-mean` over `rainfall`, algorithm mean.
+3. **Sam records the baseline.** Record a run of `rainfall-mean` on the latest revision. The result is **20.000**, pinned to v1.
+4. **Noor publishes a correction.** Publish `rainfall` again with expected version 1 and values `24,36,48`. Record `rainfall-mean` again: it resolves v2 and gives **36.000**.
+5. **Revisit the baseline.** Open run 1 and choose **Replay in Gno**. The realm replays across the dataset boundary against v1. **Reproduce in browser** recomputes independently from the pinned observations. Both give 20.000.
+6. **Paz challenges the aggregation.** Fork a method: `rainfall-peak` from `rainfall-mean`, algorithm peak. Record a run of it on v2: **48.000**. Compare runs 2 and 4. The verdict is "Same revision (v2), different method: +12.000 from the method alone." The Atlas draws the fork as a dashed amber edge.
+7. **Compose.** Compose a method: `initial-mean` pinned to v1 with the program `mean`. Then `change-in-mean` pinned to v2 with the program `mean,@initial-mean,-`. Record it: **16.000**.
+8. **Inspect provenance.** Every receipt shows the block, the hash and the event, with a link to its record. **Receipts › Look up a transaction** accepts any hash, including package uploads. Download a run proof and verify it on **Developers › Verify a proof** or with `node scripts/verify-run-proof.mjs`.
 
-Expected numbers in this runbook are acceptance criteria. Use the evidence directory for actual measurements and transaction receipts. Show qualification claims only after each needed network action has confirmed.
+The expected numbers are acceptance criteria. Actual receipts are in the [evidence](../evidence/README.md). On Onyx, every step above was confirmed on 2026-12-14. Step 6 was signed with the real Adena extension.
