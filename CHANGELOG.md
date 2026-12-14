@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Ready for public hosting: a `Dockerfile` and `railway.json` for the read service, a build step that bundles the manifest and API contract into the web app for Vercel, and an optional `LIVINGGRAPH_METRICS_TOKEN` that keeps `/metrics` private on a public port.
+- The evidence index now keeps scanning while it is behind instead of pausing five seconds per window, and it skips redundant head checks. A full Onyx rebuild went from about 134 to about 330 blocks a minute from a home connection.
+- Ready for free public hosting: a `Dockerfile` and Render Blueprint (`render.yaml`) for the read service, a build step that bundles the manifest and API contract into the web app for Vercel, and an optional `LIVINGGRAPH_METRICS_TOKEN` that keeps `/metrics` private on a public port.
 - The Evidence page lists every recorded deployment and demonstration transaction, linked to its receipt, and no longer says that no public deployment exists.
 - Added `scripts/release.ps1` for checked, simulated and confirmed gnokey releases, and a roadmap (`docs/ROADMAP.md`). Brought the status, design, wallet, demo, backend, credentials and mainnet docs in line with the web app and the Onyx results.
 - Recorded the Onyx testnet contributions, including the first fork and run signed through the web app with the Adena extension.

@@ -56,8 +56,10 @@ export function openIndex(file, client, startHeight) {
 
   async function scan(limit) {
     try {
-      observedHead = await client.status();
       let latest = checkpoint.get();
+      // Far behind a known head, the window cannot pass it: skip the status request until the head is close.
+      const from = latest ? latest.height + 1 : startHeight;
+      if (!reachable || observedHead === null || from + limit - 1 > observedHead) observedHead = await client.status();
       if (latest?.height > observedHead) throw new Error('RPC head is behind the stored index.');
       const next = latest ? latest.height + 1 : startHeight;
       const first = latest?.height ?? next;

@@ -36,11 +36,16 @@ const index = indexFile ? (await import('../sdk/index-store.mjs')).openIndex(ind
 let syncError = false;
 let syncErrors = 0;
 let syncing = false;
+let stopping = false;
+// While the index is behind the head, scan the next window right away (one request at a time) instead of
+// waiting for the 5-second timer, so a fresh or restored index catches up in minutes rather than hours.
 async function syncIndex() {
   if (syncing) return;
   syncing = true;
+  let behind = false;
   try {
-    await index.sync();
+    const state = await index.sync(19);
+    behind = state.lag > 0;
     syncError = false;
   } catch (error) {
     syncErrors++;
@@ -48,6 +53,7 @@ async function syncIndex() {
     syncError = true;
   } finally {
     syncing = false;
+    if (behind && !stopping) setTimeout(syncIndex, 50);
   }
 }
 const indexTimer = index ? setInterval(syncIndex, 5000) : null;
@@ -295,6 +301,7 @@ server.listen(listenPort, process.env.HOST ?? '127.0.0.1', () => {
     console.warn('Metrics are served without a token on %s. Set LIVINGGRAPH_METRICS_TOKEN before exposing this port.', host);
 });
 function shutdown() {
+  stopping = true;
   if (indexTimer) clearInterval(indexTimer);
   server.close(async () => { await index?.close(); });
 }

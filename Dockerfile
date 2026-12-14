@@ -1,5 +1,5 @@
 # LivingGraph read service (app/server.mjs in hosted mode). No npm dependencies at runtime.
-# Mount a persistent volume at /data and set the variables listed in docs/HOSTING.md.
+# Set the variables listed in docs/HOSTING.md. /data holds the index; mount a volume there where the host offers one.
 FROM node:24-slim
 WORKDIR /srv/livinggraph
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 LIVINGGRAPH_INDEX_DB=/data/evidence.sqlite

@@ -1,0 +1,28 @@
+# Render Blueprint for the LivingGraph read service on Render's free plan (no card needed).
+# The free plan sleeps after 15 minutes without requests and its disk does not persist: keep it awake with an
+# external uptime check on /healthz. After any restart the index rebuilds from LIVINGGRAPH_INDEX_START_HEIGHT.
+services:
+  - type: web
+    name: livinggraph-read
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: LIVINGGRAPH_RPC_URL
+        value: https://rpc.onyx.testnets.gno.land:443
+      - key: LIVINGGRAPH_CHAIN_ID
+        value: onyx-1
+      - key: LIVINGGRAPH_DATASET_REALM
+        value: gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/dataset
+      - key: LIVINGGRAPH_MODEL_REALM
+        value: gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/model
+      - key: LIVINGGRAPH_COMPUTE_REALM
+        value: gno.land/r/g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj/compute
+      - key: LIVINGGRAPH_GNOWEB_URL
+        value: https://onyx.testnets.gno.land
+      - key: LIVINGGRAPH_INDEX_START_HEIGHT
+        value: "1852586"
+      - key: LIVINGGRAPH_METRICS_TOKEN
+        generateValue: true

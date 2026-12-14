@@ -87,3 +87,7 @@ The repository documents were checked against the code, the web app's labels and
 - `npm --prefix web test`: 19 of 19 passed. Type check clean. `next build` compiled.
 - `node web/scripts/ui-sweep.mjs` (Chrome, axe-core 4.14.1): 156 page checks with 0 problems on the local development chain, and 96 with 0 problems against Onyx.
 
+## Index rebuild speed · 2026-12-14
+
+Measured from a home connection on Windows 11 with Node 26.14.0, rebuilding the Onyx index from an empty file at start height 1,852,586. Each RPC request took 0.7 to 1.0 s. Before the change, the index scanned 12 blocks per 5-second timer tick, about 134 blocks a minute. With continuous scanning while behind, 19-block windows and no redundant status requests, it reached the head (1,854,622, 2,036 blocks) in 366 s with `state: current`. Afterwards, run proofs 1 to 4 and discovery for the second account answered from the rebuilt index. `npm test` passed 37 of 37.
+
