@@ -4,7 +4,7 @@
 #   & .\scripts\release.ps1 upload  -Network mainnet -Realm dataset   # simulate, show the cost, ask, then broadcast
 #   & .\scripts\release.ps1 demo    -Network mainnet                  # the 11 deployer calls of docs/DEMO.md
 #   & .\scripts\release.ps1 story   -Network onyx -Author <key> -Challenger <key> [-Fund 10] [-From <step>]
-#       # deploy the core realms under gno.land/r/<deployer>/livinggraph and run the BLS story of scripts/story.mjs:
+#       # deploy the core realms under gno.land/r/<deployer> and run the BLS story of scripts/story.mjs:
 #       # the deployer is the data steward; the author and challenger keys sign their own steps and own their
 #       # contributor realms. Each deployment is checked to be served before the next step. -From resumes at a step.
 #       # -Fund sends that many test GNOT from the deployer to a role below it (not on mainnet).
@@ -21,7 +21,7 @@ param(
   [string]$Address = 'g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj',
   [string]$Key = 'livinggraph-deployer',
   [string]$StageDir,
-  [string]$Subpath = 'livinggraph',
+  [string]$Subpath = '',
   [int]$From = 1,
   [string]$Author,
   [string]$Challenger,
@@ -209,18 +209,20 @@ try {
         $r = Send-Tx $s.label $txArgs $passwords[$signer] $signer
         if (-not $r) { Write-Host "Stopped: step $n failed. Nothing after it was sent. Resume with -From $n."; exit 1 }
         if ($s.kind -eq 'addpkg') {
-          $served = $false
-          for ($i = 0; $i -lt 6 -and -not $served; $i++) {
-            if ($i) { Start-Sleep -Seconds 3 }
-            $served = (Invoke-Gnokey @('query', 'vm/qfile', '-data', $s.pkgpath, '-remote', $net.rpc) '') -match '\.gno'
+          # Chains with the inert code-submission policy park a new package until an approver (the gpao oracle)
+          # type-checks and enables it. Wait for it to go live, up to five minutes.
+          $status = ''; $reason = ''
+          for ($i = 0; $i -lt 60; $i++) {
+            $meta = Invoke-Gnokey @('query', 'vm/qpkgmeta_json', '-data', $s.pkgpath, '-remote', $net.rpc) ''
+            $status = [regex]::Match($meta, '"status":"([a-z]+)"').Groups[1].Value
+            $reason = [regex]::Match($meta, '"reason":"([^"]*)"').Groups[1].Value
+            if ($status -eq 'live') { break }
+            if (-not $status -and ((Invoke-Gnokey @('query', 'vm/qfile', '-data', $s.pkgpath, '-remote', $net.rpc) '') -match '\.gno')) { $status = 'live'; break }
+            if ($i -eq 0) { Write-Host "  waiting for the chain to approve and enable it ($reason)" }
+            Start-Sleep -Seconds 5
           }
-          if (-not $served) {
-            $parked = (Invoke-Gnokey @('query', 'vm/qinertpaths', '-data', $s.pkgpath, '-remote', $net.rpc) '') -match [regex]::Escape($s.pkgpath)
-            if ($parked) { Write-Host "Stopped: $($s.pkgpath) is parked. This chain's code_submission_policy is inert: a package approver must enable it (MsgEnablePackage) before it can be called. Resume with -From $($n + 1) once it is enabled." }
-            else { Write-Host "Stopped: $($s.pkgpath) was accepted but the chain does not serve it. Nothing after it was sent." }
-            exit 1
-          }
-          Write-Host '  served by the chain'
+          if ($status -ne 'live') { Write-Host "Stopped: $($s.pkgpath) is $status after five minutes ($reason). Nothing after it was sent. When it is live, resume with -From $($n + 1)."; exit 1 }
+          Write-Host '  live on the chain'
         }
         $log += [ordered]@{step = $n; label = $s.label; role = $s.signer; signer = $who[$s.signer]; height = $r.height; hash = $r.hash}
       }
