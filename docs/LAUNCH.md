@@ -64,7 +64,7 @@ Each chapter is at least 10 seconds, which YouTube requires before it shows chap
 
 ## X
 
-One long post (X Premium). Attach the video file itself, `.local/video/livinggraph-demo.mp4`, so it plays inline, and replace `YOUTUBE_LINK` with the YouTube link.
+One long post (X Premium). Attach the video file itself, `.local/video/livinggraph-demo.mp4`, so it plays inline.
 
 ```
 On February 11, 2026, the U.S. Bureau of Labor Statistics published its annual benchmark revision. Job growth for 2025, first reported as 584,000, became 181,000. A cut of 403,000 jobs.
@@ -105,7 +105,7 @@ Everything is open source, with tests for every realm and every transaction hash
 
 Try it (no wallet needed): https://livinggraph.vercel.app
 Code: https://github.com/0xaje/LivingGraph
-Full video: YOUTUBE_LINK
+Full video: https://youtu.be/M3wEK-LuiBs
 
 Built for the Gnome Tavern hackathon by @_gnoland, hosted on @DoraHacks.
 

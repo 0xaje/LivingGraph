@@ -28,7 +28,7 @@ Every number keeps a receipt: the exact data revision and method behind it, reco
 
 **Website:** https://livinggraph.vercel.app
 
-**Demo video:** the public link once uploaded.
+**Demo video:** https://youtu.be/M3wEK-LuiBs
 
 **Testnet deployment link:**
 
