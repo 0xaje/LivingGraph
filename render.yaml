@@ -9,6 +9,21 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     autoDeploy: true
+    # Redeploy only when the image contents change, so docs or web pushes never wipe the index mid-visit.
+    buildFilter:
+      paths:
+        - Dockerfile
+        - .dockerignore
+        - render.yaml
+        - package.json
+        - app/**
+        - sdk/**
+        - scripts/start-hosted.mjs
+        - scripts/check-hosting.mjs
+        - scripts/backup-index.mjs
+      ignoredPaths:
+        - app/**/*.test.mjs
+        - sdk/**/*.test.mjs
     envVars:
       - key: LIVINGGRAPH_RPC_URL
         value: https://rpc.onyx.testnets.gno.land:443

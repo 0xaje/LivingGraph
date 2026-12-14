@@ -21,6 +21,12 @@ export const cases: Record<string, FeaturedCase> = {
     runs: {'1:rainfall-mean': 1, '2:rainfall-mean': 2, '2:rainfall-peak': 3}, hero: 1,
     composed: {method: 'change-in-mean', run: 1},
   },
+  // Recorded on the Onyx testnet (evidence/deployment.json, onyx.demo). Run 4 is the fork signed with Adena.
+  'onyx-1': {
+    dataset: 'rainfall', revisions: [1, 2], baseline: 'rainfall-mean', fork: 'rainfall-peak',
+    runs: {'1:rainfall-mean': 1, '2:rainfall-mean': 2, '2:rainfall-peak': 4}, hero: 1,
+    composed: {method: 'change-in-mean', run: 1},
+  },
   // gnoland-1: filled in after the owner-approved mainnet deployment. Until then, home shows its empty state.
 };
 
