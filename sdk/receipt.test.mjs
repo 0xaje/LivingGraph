@@ -36,6 +36,12 @@ test('accepts a committed receipt and scopes LivingGraph events to configured re
   assert.equal(failure.status, 'failed');
   assert.equal(failure.failure, 'Check the dataset owner and expected current version.');
   assert.deepEqual(failure.events, []);
+  const reason = log => receiptFromRPC({...data, tx_result: {ResponseBase: {Error: {'@type': '/abci.StringError'}, Events: [], Log: log}}},
+    key, 'dev', {dataset, model}).failure;
+  assert.equal(reason('panic: unknown dataset version'), 'That dataset version does not exist.');
+  assert.equal(reason('panic: incompatible compute units'), 'The units do not combine: addition and subtraction need equal units, multiplication a dimensionless operand.');
+  assert.equal(reason('panic: division by zero'), 'The program divides by zero on this revision.');
+  assert.equal(reason('something else'), 'Gno rejected execution.');
 });
 
 test('distinguishes exact not-found from chain mismatch and other RPC errors', async () => {

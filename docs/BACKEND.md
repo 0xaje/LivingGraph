@@ -19,7 +19,7 @@ For a full backend deploy, set `LIVINGGRAPH_INDEX_START_HEIGHT` to the block of 
 | `/api/dataset-manifest?id=rainfall&version=1` | Immutable integer-series contents, publisher, canonical input encoding, declared unit, source and license, and SHA-256 digests. |
 | `/api/run-proof?id=1&download=1` | Portable recorded run proof with input digest, replay, realm source digests, block and event fields, and raw transaction bytes. Add `kind=compute-run` for a composed run. |
 | `/api/compute?kind=method&id=change-in-mean` | A method definition, dependencies, pinned dataset, protocol and work budget. `kind=methods&offset=0` lists up to 20 append-ordered definitions. `kind=run&id=1` reads a composed run and `kind=replay&id=1` recomputes it in Gno. |
-| `/api/transaction?hash=…` | Exact receipt lookup. A matching previously indexed receipt can be served when the RPC is unavailable. The response labels this as `saved-index`. |
+| `/api/transaction?hash=…` | Exact receipt lookup. A matching previously indexed receipt can be served when the RPC is unavailable. The response labels this as `saved-index`. A failed receipt carries `failure`, a plain reason mapped from the realm panic (for example a stale expected version, a taken ID, mixed units or division by zero), so the UI can suggest a fix. |
 
 Discovery may lag production writes. A proof already indexed remains readable during an outage. A missing entry during catch-up is not proof of absence. Before the configured start height exists, index status is `waiting-for-start` and readiness stays unavailable.
 
