@@ -9,6 +9,7 @@
   <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/styles.css">
   <script src="/explorer.mjs" type="module"></script>
+  <script src="/contribute.mjs" type="module"></script>
   <title>LivingGraph — The knowledge atlas</title>
 </head>
 <body>
@@ -41,7 +42,39 @@
         </div>
         <aside id="inspector" aria-label="Selected contribution"><h3>Inspect a contribution</h3><p>Choose a dataset, model or recorded run to open its details.</p></aside>
       </div>
-      <div class="native"><span>Publish, fork or record a run in Gnoweb.</span><a id="datasets-link" hidden>Dataset realm ↗</a><a id="models-link" hidden>Model realm ↗</a></div>
+      <div class="native"><a href="#contribute">Sign a contribution</a><a id="datasets-link" hidden>Dataset in Gnoweb ↗</a><a id="models-link" hidden>Models in Gnoweb ↗</a></div>
+    </section>
+    <section id="contribute" class="content contribute" aria-labelledby="contribute-heading">
+      <div class="section-heading"><h2 id="contribute-heading">Contribute</h2><button id="connect-wallet" class="quiet" type="button" disabled>Connect Adena</button></div>
+      <p id="wallet-status" role="status">Checking signing network…</p>
+      <div class="contribution-workspace">
+        <div>
+          <form id="contribution-form">
+            <fieldset id="signing-fields" disabled>
+              <legend>Prepare a contribution</legend>
+              <label>Action <select id="contribution-action"></select></label>
+              <div id="contribution-fields" class="contribution-fields"></div>
+              <button class="quiet" type="submit">Review transaction</button>
+            </fieldset>
+          </form>
+          <div id="transaction-review" hidden>
+            <h3>Review transaction</h3>
+            <dl id="review-detail"></dl>
+            <p>Adena shows the network fee and asks for approval.</p>
+            <div class="review-actions"><button id="sign-transaction" class="primary" type="button">Sign in Adena</button><button id="cancel-review" class="quiet" type="button">Edit</button></div>
+          </div>
+          <p id="signing-status" role="status"></p>
+        </div>
+        <section id="transactions" aria-labelledby="transactions-heading">
+          <h3 id="transactions-heading" tabindex="-1">Transactions</h3>
+          <form id="transaction-lookup">
+            <label>Transaction hash <input name="hash" type="text" maxlength="100" required autocomplete="off" spellcheck="false"></label>
+            <button class="quiet" type="submit" disabled>Track hash</button>
+          </form>
+          <p id="transaction-notice" role="status"></p>
+          <ul id="transaction-list"></ul>
+        </section>
+      </div>
     </section>
     <section id="about" class="content about" aria-labelledby="about-heading">
       <h2 id="about-heading">Knowledge you can retrace</h2>

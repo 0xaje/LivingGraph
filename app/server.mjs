@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {GnoClient, datasetID, integer, objectID} from '../sdk/client.mjs';
+import {transactionID} from '../sdk/transaction-id.mjs';
 
 const datasetRealm = process.env.LIVINGGRAPH_DATASET_REALM ?? 'gno.land/r/livinggraph/dataset';
 const modelRealm = process.env.LIVINGGRAPH_MODEL_REALM ?? 'gno.land/r/livinggraph/model';
@@ -15,10 +16,15 @@ const client = new GnoClient({
 });
 
 const assets = new Map([
-  ['/', ['index.html', 'text/html; charset=utf-8']],
-  ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
-  ['/explorer.mjs', ['explorer.mjs', 'text/javascript; charset=utf-8']],
-  ['/favicon.png', ['favicon.png', 'image/png']],
+  ['/', ['public/index.html', 'text/html; charset=utf-8']],
+  ['/styles.css', ['public/styles.css', 'text/css; charset=utf-8']],
+  ['/explorer.mjs', ['public/explorer.mjs', 'text/javascript; charset=utf-8']],
+  ['/wallet.mjs', ['public/wallet.mjs', 'text/javascript; charset=utf-8']],
+  ['/contribute.mjs', ['public/contribute.mjs', 'text/javascript; charset=utf-8']],
+  ['/transactions.mjs', ['public/transactions.mjs', 'text/javascript; charset=utf-8']],
+  ['/read.mjs', ['public/read.mjs', 'text/javascript; charset=utf-8']],
+  ['/sdk/transaction-id.mjs', ['../sdk/transaction-id.mjs', 'text/javascript; charset=utf-8']],
+  ['/favicon.png', ['public/favicon.png', 'image/png']],
 ]);
 
 function json(res, status, value) {
@@ -39,7 +45,7 @@ createServer(async (req, res) => {
   const asset = assets.get(url.pathname);
   if (asset) {
     try {
-      const content = await readFile(new URL('public/' + asset[0], import.meta.url));
+      const content = await readFile(new URL(asset[0], import.meta.url));
       res.writeHead(200, {'Content-Type': asset[1]});
       return res.end(content);
     } catch {
@@ -48,7 +54,28 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/api/config') {
     return json(res, 200, {chain: client.chain, datasetURL: new URL(datasetRealm.slice(8), gnoweb),
-      modelURL: new URL(modelRealm.slice(8), gnoweb)});
+      modelURL: new URL(modelRealm.slice(8), gnoweb), realms: {dataset: datasetRealm, model: modelRealm}});
+  }
+  if (url.pathname === '/api/signing') {
+    try {
+      const {chain, realms} = await client.graph();
+      return json(res, 200, {chain, realms});
+    } catch {
+      return json(res, 503, {error: 'Signing requires both realms to be readable on the configured chain.'});
+    }
+  }
+  if (url.pathname === '/api/transaction') {
+    let hash;
+    try {
+      hash = transactionID(url.searchParams.get('hash')).hex;
+    } catch (error) {
+      return json(res, 400, {error: error.message});
+    }
+    try {
+      return json(res, 200, await client.transaction(hash));
+    } catch {
+      return json(res, 503, {error: 'Could not verify this transaction with the configured Gno node.'});
+    }
   }
   if (url.pathname === '/api/graph') {
     try {

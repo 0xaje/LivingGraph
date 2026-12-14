@@ -1,3 +1,6 @@
+import {receiptFromRPC} from './receipt.mjs';
+import {transactionID} from './transaction-id.mjs';
+
 const PAGE_SIZE = 20;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const ADDRESS = /^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$/;
@@ -55,6 +58,14 @@ export function objectID(kind, id) {
   return kind === 'run' ? integer(id, 1) : datasetID(id);
 }
 
+class RPCError extends Error {
+  constructor(error) {
+    super('Gno RPC rejected the query.');
+    this.code = error.code;
+    this.detail = typeof error.data === 'string' ? error.data : error.message;
+  }
+}
+
 export class GnoClient {
   constructor({rpc, chain, datasetRealm, modelRealm, fetcher = fetch}) {
     this.rpc = new URL(rpc);
@@ -78,7 +89,8 @@ export class GnoClient {
     });
     if (!response.ok) throw new Error('Gno RPC returned HTTP ' + response.status + '.');
     const payload = await response.json();
-    if (!payload.result || payload.error) throw new Error('Gno RPC rejected the query.');
+    if (payload.error) throw new RPCError(payload.error);
+    if (!payload.result) throw new Error('Gno RPC returned no result.');
     return payload.result;
   }
 
@@ -87,6 +99,22 @@ export class GnoClient {
     if (node_info?.network !== this.chain) throw new Error('RPC chain does not match the configured network.');
     if (sync_info?.catching_up) throw new Error('The configured node is catching up.');
     return integer(sync_info?.latest_block_height, 1);
+  }
+
+  async transaction(input) {
+    const hash = transactionID(input);
+    await this.status();
+    let result;
+    try {
+      result = await this.request('tx', {hash: hash.base64});
+    } catch (error) {
+      if (error instanceof RPCError && error.code === -32603 &&
+          error.detail?.includes('Could not find tx result for hash #' + hash.hex)) {
+        return {chain: this.chain, hash: hash.hex, status: 'not-found'};
+      }
+      throw error;
+    }
+    return receiptFromRPC(result, hash, this.chain, {dataset: this.datasetRealm, model: this.modelRealm});
   }
 
   async render(realm, route, height) {

@@ -1,3 +1,5 @@
+import {read} from './read.mjs';
+
 const find = id => document.getElementById(id);
 const kinds = ['dataset', 'model', 'run'];
 const labels = {dataset: 'Datasets', model: 'Models', run: 'Recorded runs'};
@@ -166,13 +168,6 @@ function reference(list, label, kind, id) {
   button.addEventListener('click', () => showObject(idFor(kind, id)));
   value.append(button);
   list.append(value);
-}
-
-async function read(url) {
-  const response = await fetch(url);
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? 'The request failed.');
-  return result;
 }
 
 function readRevision(id, version, height) {
@@ -378,6 +373,7 @@ find('graph-view').addEventListener('click', () => { graphView = true; render();
 find('list-view').addEventListener('click', () => { graphView = false; render(); });
 find('search').addEventListener('input', render);
 find('refresh').addEventListener('click', refresh);
+document.addEventListener('livinggraph:refresh', refresh);
 new ResizeObserver(drawEdges).observe(find('graph'));
 setTheme(localStorage.getItem('livinggraph-theme') ?? (preference.matches ? 'dark' : 'light'));
 read('/api/config').then(config => {
