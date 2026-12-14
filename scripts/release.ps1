@@ -4,7 +4,7 @@
 #   & .\scripts\release.ps1 upload  -Network mainnet -Realm dataset   # simulate, show the cost, ask, then broadcast
 #   & .\scripts\release.ps1 demo    -Network mainnet                  # the 11 deployer calls of docs/DEMO.md
 #   & .\scripts\release.ps1 story   -Network onyx -Author <key> -Challenger <key> [-Fund 10] [-From <step>]
-#       # deploy the core realms under gno.land/r/<deployer> (flat: Onyx does not serve nested realm paths) and run the BLS story of scripts/story.mjs:
+#       # deploy the core realms under gno.land/r/<deployer>/livinggraph and run the BLS story of scripts/story.mjs:
 #       # the deployer is the data steward; the author and challenger keys sign their own steps and own their
 #       # contributor realms. Each deployment is checked to be served before the next step. -From resumes at a step.
 #       # -Fund sends that many test GNOT from the deployer to a role below it (not on mainnet).
@@ -21,7 +21,7 @@ param(
   [string]$Address = 'g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj',
   [string]$Key = 'livinggraph-deployer',
   [string]$StageDir,
-  [string]$Subpath = '',
+  [string]$Subpath = 'livinggraph',
   [int]$From = 1,
   [string]$Author,
   [string]$Challenger,
@@ -214,7 +214,12 @@ try {
             if ($i) { Start-Sleep -Seconds 3 }
             $served = (Invoke-Gnokey @('query', 'vm/qfile', '-data', $s.pkgpath, '-remote', $net.rpc) '') -match '\.gno'
           }
-          if (-not $served) { Write-Host "Stopped: $($s.pkgpath) was accepted but the chain does not serve it. Nothing after it was sent."; exit 1 }
+          if (-not $served) {
+            $parked = (Invoke-Gnokey @('query', 'vm/qinertpaths', '-data', $s.pkgpath, '-remote', $net.rpc) '') -match [regex]::Escape($s.pkgpath)
+            if ($parked) { Write-Host "Stopped: $($s.pkgpath) is parked. This chain's code_submission_policy is inert: a package approver must enable it (MsgEnablePackage) before it can be called. Resume with -From $($n + 1) once it is enabled." }
+            else { Write-Host "Stopped: $($s.pkgpath) was accepted but the chain does not serve it. Nothing after it was sent." }
+            exit 1
+          }
           Write-Host '  served by the chain'
         }
         $log += [ordered]@{step = $n; label = $s.label; role = $s.signer; signer = $who[$s.signer]; height = $r.height; hash = $r.hash}
