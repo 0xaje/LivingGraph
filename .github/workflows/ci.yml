@@ -49,3 +49,21 @@ jobs:
           path: ${{ runner.temp }}/livinggraph-release-evidence.json
           if-no-files-found: error
           retention-days: 30
+      - name: Type-check, test and build the web app
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+        working-directory: livinggraph/web
+      - name: Sweep every route on a seeded development chain
+        run: |
+          export GNOROOT="$GITHUB_WORKSPACE/gno"
+          export GNO_BIN="$RUNNER_TEMP"
+          LIVINGGRAPH_DEV_APP_PORT=4174 node scripts/dev-chain.mjs > "$RUNNER_TEMP/dev-chain.log" 2>&1 &
+          for i in $(seq 1 240); do grep -q LIVINGGRAPH_DEV_READY "$RUNNER_TEMP/dev-chain.log" && break; sleep 1; done
+          grep -q LIVINGGRAPH_DEV_READY "$RUNNER_TEMP/dev-chain.log" || { cat "$RUNNER_TEMP/dev-chain.log"; exit 1; }
+          (cd web && LIVINGGRAPH_API_URL=http://127.0.0.1:4174 LIVINGGRAPH_PUBLIC_URL=http://localhost:3000 npx next start --port 3000 > "$RUNNER_TEMP/web.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/status > /dev/null && break; sleep 1; done
+          LIVINGGRAPH_BROWSER_EXECUTABLE="$(command -v google-chrome)" node web/scripts/ui-sweep.mjs http://localhost:3000 || { tail -50 "$RUNNER_TEMP/web.log"; exit 1; }
+        working-directory: livinggraph

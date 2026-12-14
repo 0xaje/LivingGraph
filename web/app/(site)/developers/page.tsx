@@ -54,6 +54,7 @@ export default async function DevelopersPage() {
         <p className="text-[14px]">Realms on this deployment: <code>{realms.dataset}</code>, <code>{realms.model}</code> and <code>{compute}</code>. Pass the <code>ceiling</code> from the first page to later pages so new objects never shift a page under you.</p>
       </DocSection>
       <DocSection id="read-api" title="Read service API">
+        <p>The full contract is published as <a href="/openapi.json" className="link text-accent">OpenAPI 3</a>. Every path below is reachable on this site under the same name.</p>
         <DocTable caption="Read service endpoints" head={['Endpoint', 'Returns']} rows={[
           [<code key="e">/api/graph</code>, 'The latest page of datasets, methods and runs, with the block height'],
           [<code key="e">/api/object?kind=run&amp;id=1</code>, 'One dataset, model or run with its related objects'],

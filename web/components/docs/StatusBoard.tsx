@@ -65,7 +65,8 @@ export function StatusBoard({chain}: {chain: string | null}) {
       </div>
       <div className="rounded-[22px] border border-line bg-surface p-5 flex flex-col gap-2">
         <span className="eyebrow text-ink-3">Evidence index</span>
-        <p className="text-[16px]"><strong className="text-ink">{index?.state ?? 'unknown'}</strong>
+        <p className="text-[16px]"><strong className="text-ink">{indexLabel(index?.state)}</strong>
+          {last?.ready && <> · {last.ready.status === 'ready' ? 'service ready' : last.ready.status === 'index-not-current' ? 'outside the readiness budget' : 'realms unavailable'}</>}
           {index?.indexedThrough != null && <> · indexed through block {index.indexedThrough.toLocaleString('en-US')}</>}
           {index?.lag != null && <> · {index.lag === 0 ? 'no lag' : `${index.lag} block${index.lag === 1 ? '' : 's'} behind`}</>}
           {index?.checkedAt && <> · checked {timeAgo(index.checkedAt, now)}</>}</p>
@@ -74,6 +75,19 @@ export function StatusBoard({chain}: {chain: string | null}) {
       <div><Button variant="secondary" onClick={() => void sample()} icon={<RotateCcw size={16} aria-hidden="true" />}>Check now</Button></div>
     </div>
   );
+}
+
+/** Plain words for the read service's index states (sdk/index-store.mjs). */
+function indexLabel(state: string | undefined) {
+  switch (state) {
+    case 'current': return 'Current';
+    case 'catching-up': return 'Catching up';
+    case 'degraded': return 'Degraded: the node did not answer, serving saved evidence';
+    case 'starting': return 'Starting';
+    case 'waiting-for-start': return 'Waiting for the first deployment block';
+    case 'disabled': return 'Not configured on this server';
+    default: return 'Unknown';
+  }
 }
 
 function Tile({label, value, sub}: {label: string; value: string; sub: string}) {

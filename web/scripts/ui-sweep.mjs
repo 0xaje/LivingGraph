@@ -6,10 +6,12 @@ import {chromium} from 'playwright-core';
 
 const base = process.argv[2] ?? 'http://localhost:3000';
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+// A real contributor on this chain (signers are random per development chain): the runner of run 1.
+const runner = await fetch(`${base}/api/object?kind=run&id=1`).then(r => r.json()).then(j => j.item?.runner).catch(() => null);
 const routes = (process.env.ROUTES ?? [
   '/', '/records', '/atlas', '/atlas?view=list', '/compare?a=1&b=3', '/contribute', '/receipts', '/me',
   '/r/dev/1', '/cr/dev/1', '/d/dev/rainfall', '/d/dev/rainfall/v/2', '/m/dev/rainfall-peak', '/c/dev/change-in-mean',
-  '/u/g1gujwaatuaw2vh6sfd2rvxqeflfe9fse0qr656h', '/developers', '/methodology', '/evidence', '/status', '/brand',
+  ...(runner ? [`/u/${runner}`] : []), '/developers', '/methodology', '/evidence', '/status', '/brand',
   '/about', '/security', '/legal/terms', '/legal/privacy', '/no-such-page', '/embed/r/dev/1',
 ].join(',')).split(',');
 const widths = [360, 768, 1440];

@@ -30,3 +30,18 @@ Run a long-lived Node.js process with one index writer and a persistent filesyst
 - For a full rebuild, use an empty file path and the original start height. Keep the previous database until the new index catches up and agreed proof hashes match. Preserve evidence and investigate if the RPC reports a different checkpoint.
 
 Public-host performance, alert delivery, volume durability, and the actual mainnet RPC still need verification in the chosen environment. A hosting rehearsal and its logs do not authorize publishing the site or signing mainnet transactions.
+
+## Host the web app in front of the read service
+
+The public site is the Next.js app in `web/`. It is the only process that should face the internet; the read service stays on a private address behind it. See [ADR 0004](adr/0004-next-frontend.md).
+
+1. Run the read service as above, bound to a private address (for example `HOST=127.0.0.1`, `PORT=4173`). Do not route public traffic to it directly, and keep `/metrics` private. The web app proxies only the public paths in [the API contract](openapi.json); a web test fails if the two drift.
+2. Build and start the web app from the same release commit, with the repository's `docs/` beside `web/`:
+
+   ```sh
+   cd web && npm ci && npm run build
+   LIVINGGRAPH_API_URL=http://127.0.0.1:4173 LIVINGGRAPH_PUBLIC_URL=https://<public-origin> npx next start --port 3000
+   ```
+
+3. Put TLS and per-client limits at the edge in front of port 3000. `LIVINGGRAPH_PUBLIC_URL` must be the exact public origin; it is used in share images, badges and copied links.
+4. Probe the web app with `GET /status` and the read service with `/readyz`. The web app holds no keys and needs no secrets; every write is signed by the visitor in Adena.
