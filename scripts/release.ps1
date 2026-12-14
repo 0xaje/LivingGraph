@@ -3,6 +3,10 @@
 #   & .\scripts\release.ps1 check   -Network mainnet                  # read-only: chain, gas price, balance, realms
 #   & .\scripts\release.ps1 upload  -Network mainnet -Realm dataset   # simulate, show the cost, ask, then broadcast
 #   & .\scripts\release.ps1 demo    -Network mainnet                  # the 11 deployer calls of docs/DEMO.md
+#   & .\scripts\release.ps1 story   -Network onyx -Author <key> -Challenger <key> [-Fund 10]
+#       # deploy the core realms under gno.land/r/<deployer>/livinggraph and run the BLS story of scripts/story.mjs:
+#       # the deployer is the data steward; the author and challenger keys sign their own steps and own their
+#       # contributor realms. -Fund sends that many test GNOT from the deployer to a role below it (not on mainnet).
 #
 # -Network dev targets the local chain from scripts/dev-chain.mjs; -KeyHome points gnokey at another keybase.
 #
@@ -10,12 +14,16 @@
 # stdin. Every transaction is simulated first; its gas limit and fee come from that simulation and the
 # chain's current gas price, and nothing is broadcast until you type YES. The script stops at the first failure.
 param(
-  [Parameter(Mandatory, Position = 0)][ValidateSet('check', 'upload', 'demo')][string]$Command,
+  [Parameter(Mandatory, Position = 0)][ValidateSet('check', 'upload', 'demo', 'story')][string]$Command,
   [Parameter(Mandatory)][ValidateSet('dev', 'onyx', 'mainnet')][string]$Network,
   [ValidateSet('dataset', 'model', 'compute')][string]$Realm,
   [string]$Address = 'g1ejfrgs5k3c6375jzz7laynqcajr3r495g9wmzj',
   [string]$Key = 'livinggraph-deployer',
   [string]$StageDir,
+  [string]$Subpath = 'livinggraph',
+  [string]$Author,
+  [string]$Challenger,
+  [int]$Fund = 0,
   [string]$KeyHome,
   [string]$Gnokey = (Join-Path $HOME 'Documents\gno-tools\gnokey.exe')
 )
@@ -50,16 +58,16 @@ function Get-GasPrice {
   return @{gas = [int64]$gas.Groups[1].Value; ugnot = [int64]$price.Groups[1].Value}
 }
 function Format-Gnot([int64]$ugnot) { '{0:N6} GNOT' -f ($ugnot / 1e6) }
-function Get-Balance {
-  $out = Invoke-Gnokey @('query', "bank/balances/$Address", '-remote', $net.rpc) ''
+function Get-Balance([string]$of = $Address) {
+  $out = Invoke-Gnokey @('query', "bank/balances/$of", '-remote', $net.rpc) ''
   $m = [regex]::Match($out, '(\d+)ugnot'); if ($m.Success) { [int64]$m.Groups[1].Value } else { [int64]0 }
 }
 
 # Simulate, size the gas and fee from the result, then broadcast. Returns $true on success.
-function Send-Tx([string]$label, [string[]]$txArgs, [string]$password) {
+function Send-Tx([string]$label, [string[]]$txArgs, [string]$password, [string]$signer = $Key) {
   $common = @('-chainid', $net.chain, '-remote', $net.rpc, '-insecure-password-stdin')
   if ($KeyHome) { $common += @('-home', $KeyHome) }
-  $common += $Key
+  $common += $signer
   $price = Get-GasPrice
   $sim = Invoke-Gnokey (@('maketx') + $txArgs + @('-gas-fee', '1000000ugnot', '-gas-wanted', '50000000', '-max-deposit', '50000000ugnot', '-broadcast', '-simulate', 'only') + $common) "$password`n"
   $used = Get-Field $sim 'GAS USED'
@@ -72,7 +80,18 @@ function Send-Tx([string]$label, [string[]]$txArgs, [string]$password) {
   $out = Invoke-Gnokey (@('maketx') + $txArgs + @('-gas-fee', "${fee}ugnot", '-gas-wanted', "$wanted", '-max-deposit', "${deposit}ugnot", '-broadcast', '-simulate', 'skip') + $common) "$password`n"
   if ($out -notmatch 'OK!') { Write-Host "  Broadcast failed:`n$out"; return $false }
   $out -split "`n" | Where-Object { $_ -match '^(HEIGHT|TX HASH|GAS USED|TOTAL TX COST)' } | ForEach-Object { Write-Host "  $($_.Trim())" }
-  return $true
+  $h = [regex]::Match($out, '(?m)^HEIGHT:\s*(\d+)'); $t = [regex]::Match($out, '(?m)^TX HASH:\s*(\S+)')
+  return @{height = if ($h.Success) { [int64]$h.Groups[1].Value } else { $null }; hash = if ($t.Success) { $t.Groups[1].Value } else { $null }}
+}
+function Get-KeyAddress([string]$name) {
+  $argv = @('list'); if ($KeyHome) { $argv += @('-home', $KeyHome) }
+  $m = [regex]::Match((Invoke-Gnokey $argv ''), "(?m)^\d+\.\s+$([regex]::Escape($name))\s.*?addr:\s*(g1[0-9a-z]{38})")
+  if (-not $m.Success) { throw "No gnokey key named $name. Create one with: gnokey add $name" }
+  return $m.Groups[1].Value
+}
+function Read-KeyPassword([string]$name) {
+  $secure = Read-Host "gnokey password for $name" -AsSecureString
+  return [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 }
 
 function Read-Password {
@@ -142,8 +161,54 @@ try {
       }
       Write-Host "`nAll $($steps.Count) transactions confirmed."
     }
+    'story' {
+      $keys = @{steward = $Key; author = $(if ($Author) { $Author } else { $Key }); challenger = $(if ($Challenger) { $Challenger } else { $Key })}
+      $who = @{}; foreach ($role in 'steward', 'author', 'challenger') { $who[$role] = Get-KeyAddress $keys[$role] }
+      if ($who.steward -ne $Address) { throw "The key $Key is $($who.steward), not the deployer $Address." }
+      $stage = Join-Path $PSScriptRoot "..\.local\story-$Network-$(Get-Date -Format yyyyMMddHHmmss)"
+      $json = & node (Join-Path $PSScriptRoot 'story.mjs') --plan "$Address/$Subpath" $who.steward $who.author $who.challenger $stage
+      if ($LASTEXITCODE -ne 0) { throw 'Could not stage the story.' }
+      $plan = ($json -join "`n") | ConvertFrom-Json
+      Write-Host "`nThe BLS story: $($plan.steps.Count) transactions on $($net.label)"
+      foreach ($role in 'steward', 'author', 'challenger') {
+        $n = @($plan.steps | Where-Object { $_.signer -eq $role }).Count
+        Write-Host ("  {0,-10} {1,-24} {2}  {3,2} transactions  balance {4}" -f $role, $keys[$role], $who[$role], $n, (Format-Gnot (Get-Balance $who[$role])))
+      }
+      foreach ($p in $plan.realms.PSObject.Properties) { Write-Host ("  realm {0,-8} {1}" -f $p.Name, $p.Value) }
+      $funding = @()
+      if ($Fund -gt 0) {
+        if ($Network -eq 'mainnet') { throw '-Fund moves test GNOT only; it is refused on mainnet.' }
+        foreach ($role in 'author', 'challenger') {
+          if ($who[$role] -ne $who.steward -and (Get-Balance $who[$role]) -lt ([int64]$Fund * 1000000) -and $funding -notcontains $who[$role]) { $funding += $who[$role] }
+        }
+        foreach ($a in $funding) { Write-Host ("  then send {0} test GNOT from the deployer to {1}" -f $Fund, $a) }
+      }
+      if ((Read-Host 'Type YES to sign and broadcast all of it') -cne 'YES') { Write-Host 'Nothing was sent.'; exit 1 }
+      $passwords = @{}
+      foreach ($k in ($keys.Values | Sort-Object -Unique)) { $passwords[$k] = Read-KeyPassword $k }
+      $log = @()
+      foreach ($a in $funding) {
+        Write-Host "`nFund $a with $Fund test GNOT"
+        $r = Send-Tx "fund $a" @('send', '-to', $a, '-send', "$($Fund * 1000000)ugnot") $passwords[$Key] $Key
+        if (-not $r) { Write-Host 'Stopped: funding failed. Nothing after it was sent.'; exit 1 }
+      }
+      $n = 0
+      foreach ($s in $plan.steps) {
+        $n++
+        Write-Host "`n[$n/$($plan.steps.Count)] $($s.label)  ($($s.signer))"
+        $signer = $keys[$s.signer]
+        if ($s.kind -eq 'addpkg') { $txArgs = @('addpkg', '-pkgpath', $s.pkgpath, '-pkgdir', $s.pkgdir) }
+        else { $txArgs = @('call', '-pkgpath', $s.pkgpath, '-func', $s.func); foreach ($a in $s.args) { $txArgs += @('-args', [string]$a) } }
+        $r = Send-Tx $s.label $txArgs $passwords[$signer] $signer
+        if (-not $r) { Write-Host "Stopped: step $n failed. Nothing after it was sent."; exit 1 }
+        $log += [ordered]@{step = $n; label = $s.label; role = $s.signer; signer = $who[$s.signer]; height = $r.height; hash = $r.hash}
+      }
+      $out = Join-Path $PSScriptRoot "..\.local\story-$Network.json"
+      [ordered]@{chain = $net.chain; realms = $plan.realms; startHeight = $log[0].height; transactions = $log} | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $out
+      Write-Host "`nAll $($plan.steps.Count) transactions confirmed. Heights and hashes: $((Resolve-Path $out).Path)"
+    }
   }
 } finally {
-  $password = $null
+  $password = $null; $passwords = $null
   [Console]::InputEncoding = $previousInput
 }
