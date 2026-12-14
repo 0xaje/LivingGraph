@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added the Next.js product frontend in `web/`: home, records library, atlas graph with an equivalent sortable list, record pages with Gno and browser replay, dataset and revision diff pages, classic and composed method pages with fork trees and a methods × revisions matrix, side-by-side compare with a one-variable verdict, a five-step Contribute flow with live validation and previews, receipts, public profiles and a personal workspace.
+- Added developer, methodology, evidence, network status, brand, about, security and draft legal pages, with an in-browser proof verifier that checks a downloaded proof with Web Crypto.
+- Added share images for records, datasets, methods and receipts, an embeddable reproducible badge, and 404, error and offline states.
+- Added `scripts/dev-chain.mjs`, a persistent seeded development chain for frontend work, and a UI sweep for overflow and WCAG 2.2 AA across routes, widths and themes.
+- Mapped realm panics for compute, documentation and ownership failures to plain receipt reasons.
 - Bounded RPC response bytes and concurrent reads, shared identical in-flight RPC requests, made committed receipt parsing fail closed on malformed LivingGraph events, and batched index block metadata reads.
 - Optimized sparse discovery prefixes on the persistent index while preserving pagination and deduplication.
 - Added a repeatable loopback backend load suite, including discovery over a synthetic 100,000-event index.

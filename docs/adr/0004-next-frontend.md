@@ -1,0 +1,7 @@
+# ADR 0004 · Next.js frontend over the read service
+
+**Decision.** Build the product frontend as a separate Next.js 16 App Router application in `web/`. It reads the chain only through the existing read service (`app/server.mjs`), which it reaches server-side at `LIVINGGRAPH_API_URL` and exposes to the browser through a same-origin `/api/*` proxy with an allow-list. It holds no keys and never signs or broadcasts; contributions are fixed realm calls signed in Adena. The original static explorer in `app/public` stays as is for native Gnoweb parity and the existing browser proof.
+
+**Rationale.** The read service already validates the chain identity, bounds RPC work, verifies receipts and indexes evidence. Reusing it keeps one source of truth and keeps secrets and RPC limits off the client. Server rendering gives every record, dataset, method and receipt a fast, linkable, crawlable page with a share image, and a wallet-free reading path. A browser port of the arithmetic (`web/lib/compute.ts`) and the proof verifier (`web/lib/proof.ts`) lets visitors reproduce results without trusting this server; both are tested against real proofs produced by the SDK.
+
+**Consequences.** Deployments run two processes, or put the read service behind the same host. The frontend depends on read-service response shapes, so changes there must stay backwards compatible or be versioned. Collection reads are bounded to five pages of 20 per kind; beyond that the UI says so and links by exact ID. Legal pages are drafts pending the owner's review.

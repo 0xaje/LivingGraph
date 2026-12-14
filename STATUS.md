@@ -12,6 +12,6 @@ The backend passed loopback load and defensive checks, including discovery over 
 
 1. Mainnet is the judging target. The public RPC reported gnoland-1 and verified a pre-existing mainnet receipt in a read-only check. Deployment and the real Adena popup rehearsal await the funded deployer, second demo account and namespace. See [the mainnet runbook](docs/MAINNET.md).
 2. Production scale and security remain to be validated against the chosen hosting and archive RPC. General as-of-block views, additional data schemas, compatible external modules and independent inclusion proofs remain protocol roadmap items.
-3. The frontend is paused. Browser paging beyond the existing first page, new backend integration and public launch remain separate work.
+3. The Next.js frontend in `web/` covers every route in the frontend design spec against the read service, including composed methods, documented revisions, discovery, proofs and saved receipts. It was verified on the local development chain only. A real Adena extension signature, hosted deployment and public launch remain open; the legal pages are drafts for the owner's review.
 
 The existing GitHub repository is private. Public release, real-fund spend, mainnet deployment and a competition submission require the owner's approval. See [competition research](docs/RESEARCH.md) for the official deadline, mainnet requirement and source links.

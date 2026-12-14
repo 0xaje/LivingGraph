@@ -17,13 +17,32 @@ Open the [browser explorer](http://127.0.0.1:4173) and the [local Gnoweb](http:/
 
 The home page opens a connected execution trail using recorded Gno results. Use **Play the walkthrough**, or choose **Follow latest**, **Replay history** or **Compare methods**. Exact revisions and run records appear below the trail and link to the explorer. The **Contribute** panel signs dataset, model and run actions in Adena and tracks exact transaction hashes against the configured RPC. Gnoweb and gnokey remain available for native writes and package deployment. See [wallet signing](docs/WALLET.md).
 
+## Run the web app
+
+The product frontend in `web/` is a Next.js 16 app that reads the chain through the read service and never holds a key. See [ADR 0004](docs/adr/0004-next-frontend.md).
+
+Start a persistent development chain seeded with the reference story (three realms, two disposable signers, read service and evidence index on port 4174), then the app on port 3000:
+
+```sh
+GNO_BIN=/path/to/gno/binaries LIVINGGRAPH_DEV_APP_PORT=4174 node scripts/dev-chain.mjs
+cd web && npm ci && npm run dev
+```
+
+Set `LIVINGGRAPH_API_URL=http://127.0.0.1:4174` and `LIVINGGRAPH_PUBLIC_URL=http://localhost:3000` in `web/.env.local`. Everything on chain `dev` is labelled development data and is discarded when the script stops.
+
 ## Verify
 
 ```sh
 gno test -v ./chain/dataset ./chain/model ./chain/compute
 npm test
 npm run check
+npm --prefix web test
+npm --prefix web run typecheck
+npm --prefix web run build
+LIVINGGRAPH_BROWSER_EXECUTABLE=/path/to/chrome node web/scripts/ui-sweep.mjs http://localhost:3000
 ```
+
+The web tests cover the browser arithmetic port, wallet actions, contribution validation and previews, comparison verdicts and the in-browser proof verifier against real proofs. The UI sweep loads every route at 360, 768 and 1440 px in both themes with reduced motion, and fails on sideways scrolling, clipped content, page errors or axe WCAG 2.2 AA violations. It needs the development chain and app running.
 
 The Gno tests cover immutable versioning, input identifiers, cross-realm computation, fork lineage and historical reproduction. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md) and the [mainnet runbook](docs/MAINNET.md).
 
