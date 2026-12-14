@@ -4,6 +4,8 @@ Follow a result to the independently owned datasets and methods that produced it
 
 The realms are deployed and the full demonstration is recorded on the Onyx testnet, including signatures from the real Adena extension. The public site is https://livinggraph.vercel.app. See the [evidence](evidence/README.md). The product frontend is the Next.js app in `web/`. The original static explorer in `app/public` remains for the signed local proof and parity with native Gnoweb.
 
+**Demo video (1:48):** https://youtu.be/M3wEK-LuiBs
+
 ## Judge in five minutes
 
 1. Open https://livinggraph.vercel.app. No wallet is needed to read anything.
