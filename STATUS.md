@@ -14,10 +14,10 @@ Updated 2026-12-14. Evidence for each claim is in [evidence/README.md](evidence/
 
 ## Open
 
-1. **Public site on version 2.** Version 2 is live on Onyx (below). The read service on Render and the web app still point at the version 1 realms until their settings switch to the new paths and start height 1,857,227.
-2. **Mainnet deployment.** According to the organizer's December 11 update, judging and prizes require a mainnet deployment. The deployer has no mainnet balance yet; the estimated budget is about 7 GNOT. Uploads and the demonstration wait for funds and the owner's explicit approval. The final funding screening closes December 16 at 02:00 WAT, and submissions close December 18 at 02:00 WAT. [Research](docs/RESEARCH.md)
+1. **Competition submission.** The repository is public as of December 14 (confirmed anonymously through the GitHub API). The demo film (1:48, `docs/VIDEO.md`, rendered with the GitHub link) and the paste-ready DoraHacks text (`docs/SUBMISSION.md`) are ready. The owner submits; the second and final screening GNOT batch goes to builds that pass by December 16 at 02:00 WAT.
+2. **Mainnet deployment.** According to the organizer's December 11 update, judging and prizes require a mainnet deployment. No LivingGraph address held mainnet GNOT on December 14 (steward, author, challenger, the version 1 deployer and the funding account all checked); the estimated budget is about 7 GNOT. Uploads and the demonstration wait for funds and the owner's explicit approval. The final funding screening closes December 16 at 02:00 WAT, and submissions close December 18 at 02:00 WAT. [Research](docs/RESEARCH.md)
 3. **Hosting limits.** Render's free disk does not survive a restart, so the index rebuilds from the start height (about 6 minutes on Onyx) after any redeploy. The 750 free instance hours a month are shared across the account's Render services. A light public check (80 requests) measured p95 789 ms; the loopback service sustained 973 requests a second at p95 25 ms. [Hosting](docs/HOSTING.md)
 4. **Independent ownership on mainnet.** The story already separates the data steward, method author and challenger. On mainnet each role needs a funded account, ideally held by different people.
-5. **Legal pages** are drafts for the owner's review. Repository visibility, real-fund spending and the competition submission need the owner's approval.
+5. **Legal pages** are drafts for the owner's review. Real-fund spending and the competition submission need the owner's approval.
 
 Longer-term work is in the [roadmap](docs/ROADMAP.md).
