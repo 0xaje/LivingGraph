@@ -64,104 +64,54 @@ Each chapter is at least 10 seconds, which YouTube requires before it shows chap
 
 ## X
 
-Attach the video file to the first post (X plays uploaded video inline; a YouTube link shows only a card). Each post below is under 280 characters.
-
-### Thread
-
-**1/7**
+One long post (X Premium). Attach the video file itself, `.local/video/livinggraph-demo.mp4`, so it plays inline, and replace `YOUTUBE_LINK` with the YouTube link.
 
 ```
-On Feb 11, 2026 the U.S. Bureau of Labor Statistics revised 2025 job growth from 584,000 to 181,000.
+On February 11, 2026, the U.S. Bureau of Labor Statistics published its annual benchmark revision. Job growth for 2025, first reported as 584,000, became 181,000. A cut of 403,000 jobs.
 
-Every report and slide that quoted the first number became wrong, and nothing told them.
+Every report, slide and dashboard that quoted the first number became wrong overnight, and nothing told them. Spreadsheets overwrite. Notebooks drift. Citations go stale.
 
-I built LivingGraph on @_gnoland so the answer remembers.
-```
+So I built LivingGraph on @_gnoland: an executable knowledge atlas where the data can change, and the answer remembers.
 
-**2/7**
+How it works
 
-```
-Every result in LivingGraph is a record tied to the exact dataset revision and the exact method that produced it, kept on chain.
+Every result in LivingGraph is a record. It is tied to the exact dataset revision and the exact method that produced it, and it lives on chain. A correction never overwrites the original. It adds a new revision signed by the dataset's owner, and the first print stays readable at the same address forever.
 
-A correction never overwrites the original. It adds a new signed revision, and the first print stays readable at the same address.
-```
+What you can do with it
 
-**3/7**
+1. Replay in Gno. Open any record and press one button. The realm recomputes the result from the exact data it pinned and tells you whether it matches. The chain does the arithmetic, not my servers.
 
-```
-Replay in Gno: one button, and the realm recomputes the result from the data it pinned, then says whether it matches.
+2. See the drift. Open a record from before the correction and it tells you: "Recorded 584.000 on v1. On the latest revision, v2, the same method gives 181.000 (−403.000). The method did not change; the data did." The embeddable badge carries the same line, so a citation on any website says when its data moved.
 
-The chain does the arithmetic, not my servers. Gnoweb and gnokey reach the same records without my site.
-```
+3. Build on top of it. Other programs can use the records. A report realm cites a result and notices the correction by itself every time it renders. A challenger adds a new operator written in Gno, and it becomes part of the method language for everyone.
 
-**4/7**
+4. Check the proof yourself. Download a proof file and verify it offline in your browser. Nothing is uploaded, and you don't have to trust me.
 
-```
-Drift: open a record from before the correction and it says
+5. No wallet needed to read. Anyone can explore every record and replay without connecting a wallet. Contributions are signed in @adenaapp and tracked to the block by their hash.
 
-"Recorded 584.000 on v1. On the latest revision, v2, the same method gives 181.000 (−403.000). The method did not change; the data did."
+Why a chain
 
-The embeddable badge carries the same line.
-```
+A database administrator could quietly edit a number. Here nobody can, including me. The replay does not depend on my website either: Gnoweb and gnokey reach the same records directly. And who published the data, who wrote the method and who challenged it are signatures, not form fields.
 
-**5/7**
+What is live today
 
-```
-Other programs build on records.
+Running on the Gno.land Onyx testnet with official BLS data:
+- 5 realms written in Gno
+- 3 separate accounts: a data steward, a method author and a challenger
+- 24 confirmed transactions
+- every recorded result matches the official figures, and every replay returns a match
 
-A report realm cites a result and notices the correction by itself each time it renders. A challenger adds an operator written in Gno that becomes part of the method language.
+Everything is open source, with tests for every realm and every transaction hash recorded as evidence.
 
-Three separate accounts, five realms.
-```
-
-**6/7**
-
-```
-Proof you can check yourself: download a proof file and verify it offline in your browser. Nothing is uploaded.
-
-Reading needs no wallet. Contributions are signed in @adenaapp and tracked to the block.
-```
-
-**7/7**
-
-```
-Live on the Onyx testnet with official BLS data: 24 confirmed transactions, every replay a match.
-
-Try it: https://livinggraph.vercel.app
+Try it (no wallet needed): https://livinggraph.vercel.app
 Code: https://github.com/0xaje/LivingGraph
-Video: YOUTUBE_LINK
+Full video: YOUTUBE_LINK
 
-Built for the Gnome Tavern hackathon by @_gnoland on @DoraHacks
-```
+Built for the Gnome Tavern hackathon by @_gnoland, hosted on @DoraHacks.
 
-### Single long post (X Premium)
+Data: U.S. Bureau of Labor Statistics, public domain. Not affiliated with or endorsed by the BLS.
 
-```
-On Feb 11, 2026 the U.S. Bureau of Labor Statistics revised 2025 job growth from 584,000 to 181,000. Every report, slide and dashboard that quoted the first number became wrong, and nothing told them.
-
-I built LivingGraph on @_gnoland so the answer remembers.
-
-Every result is a record tied to the exact dataset revision and the exact method that produced it, kept on chain. A correction never overwrites the original: it adds a new signed revision, and the first print stays readable at the same address.
-
-What you can do with it:
-
-Replay in Gno. One button, and the realm recomputes the result from the data it pinned and says whether it matches. The chain does the arithmetic, not my servers.
-
-Drift. A record from before the correction tells you: "Recorded 584.000 on v1. On the latest revision, v2, the same method gives 181.000 (−403.000). The method did not change; the data did." The embeddable badge carries the same line.
-
-Composition. A report realm cites a result and notices the correction by itself each time it renders. A challenger adds an operator written in Gno that becomes part of the method language. Three separate accounts, five realms.
-
-Proof. Download a proof file and verify it offline in your browser. Nothing is uploaded.
-
-Reading needs no wallet. Contributions are signed in @adenaapp and tracked to the block.
-
-Live on the Onyx testnet with official BLS data: 24 confirmed transactions, every replay a match.
-
-Try it: https://livinggraph.vercel.app
-Code: https://github.com/0xaje/LivingGraph
-Video: YOUTUBE_LINK
-
-Built for the Gnome Tavern hackathon by @_gnoland on @DoraHacks
+#Gnoland #Gno #GnomeTavern
 ```
 
 ### Tagging
@@ -169,4 +119,4 @@ Built for the Gnome Tavern hackathon by @_gnoland on @DoraHacks
 - **@_gnoland** (the chain and the hackathon organizer) and **@DoraHacks** (the host): tagged.
 - **@adenaapp**: tagged where the wallet is mentioned.
 - **@BLS_gov**: not tagged. The data is credited by name; tagging a government agency in a promotion can read as an endorsement, which the BLS has not given.
-- Replace `YOUTUBE_LINK` with the video link once it is uploaded. Update "Onyx testnet" to mainnet in later posts once the mainnet deployment is live.
+- Update "Onyx testnet" to mainnet in later posts once the mainnet deployment is live.
