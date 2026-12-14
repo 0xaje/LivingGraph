@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added strict hosted startup, archive preflight, readiness budgets, and private Prometheus metrics.
+- Added live SQLite backups and an offline restore rehearsal for saved proofs and receipts.
+- Extended CI to cover all three realm test suites and publish commit-linked evidence. Documented the read API in OpenAPI and added a runnable proof example.
 - Added the Next.js product frontend in `web/`: home, records library, atlas graph with an equivalent sortable list, record pages with Gno and browser replay, dataset and revision diff pages, classic and composed method pages with fork trees and a methods × revisions matrix, side-by-side compare with a one-variable verdict, a five-step Contribute flow with live validation and previews, receipts, public profiles and a personal workspace.
 - Added developer, methodology, evidence, network status, brand, about, security and draft legal pages, with an in-browser proof verifier that checks a downloaded proof with Web Crypto.
 - Added share images for records, datasets, methods and receipts, an embeddable reproducible badge, and 404, error and offline states.

@@ -43,6 +43,12 @@ The [signed local receipts](local-proof.json) include local transaction hashes, 
 - Eight Gno tests, fifteen Node tests, `npm run check`, and the signed backend rehearsal passed. The HTTP overload fixture preserved health and normal recovery. Regression tests covered RPC response caps, coalescing, concurrency slot release, receipt integrity, invalid input and durable checkpoint behaviour. The local test stopped RPC and successfully served previously indexed proof and receipts.
 - `npm audit --json` returned zero reported advisories. No frontend files changed. All load requests targeted the disposable loopback backend.
 
+## Hosted backend rehearsal · 2026-12-14
+
+- On Windows with Node.js 26.14.0 and the source-built Gno v1.8.1 toolchain, eight Gno tests, seventeen Node tests and `npm run check` passed. `LIVINGGRAPH_BACKEND_LOAD=1 node scripts/local-proof.mjs` used isolated loopback ports 26966, 8966 and 4266.
+- Twenty successful local transactions exercised all three staged realms. The hosting preflight matched source and start-block evidence. The hosted process passed readiness, metrics and the runnable Compute proof example. Its live SQLite snapshot of checkpoint 40 restored successfully. With RPC stopped, the restarted hosted process returned the saved proof and receipt while readiness returned `503`.
+- The local 15-second mixed load completed 10,135 requests at 31.79 ms p95, and the 100,000-event synthetic index check passed. The new CI artifact records the tested Git commit, tools and observed checks from the signed rehearsal. These are loopback results. Hosted provider capacity and mainnet behavior remain release checks.
+
 ## Next.js frontend · 2026-12-14
 
 - Windows 11, Node.js 26.14.0, Next.js 16.5.1, source-built Gno v1.8.1 tools, Chrome 158.0.8127.109 (headless, fresh profile), axe-core 4.14.1.
