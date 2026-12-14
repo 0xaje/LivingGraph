@@ -1,8 +1,8 @@
 import 'server-only';
-import {getComputeMethod, getComputeRun, getConfig, getDataset, getRun} from '@/lib/gno/server';
+import {getComputeDrift, getComputeMethod, getComputeOperators, getComputeRun, getConfig, getDataset, getDrift, getRun} from '@/lib/gno/server';
 import {formulaFor} from '@/lib/format';
 import {infixProgram} from '@/lib/compute';
-import type {ComputeMethod, ComputeRun, Dataset, DiscoveryItem, Graph, Model, Run} from '@/lib/gno/types';
+import type {ComputeDrift, ComputeMethod, ComputeOperator, ComputeRun, Dataset, DiscoveryItem, Drift, Graph, Model, Run} from '@/lib/gno/types';
 import type {RecordData} from '@/components/record/ResultRecord';
 import {computeRunEvent, datasetEvents, graphOrNull, loadRevisionDetail, loadRevisions, modelEvent, runEvent, type RevisionDetail} from './core';
 
@@ -34,6 +34,8 @@ export interface ClassicRecordPage {
   since: {laterRevisions: number; sameMethodNow: Run | null; forksOnLater: {run: Run; model: Model}[]};
   gnoweb: {run: string; dataset: string} | null;
   indexed: boolean;
+  /** The same method on the latest revision, computed live by the realm; null on realms without drift reads. */
+  drift: Drift | null;
 }
 
 export async function loadClassicRecord(chain: string, id: number): Promise<Loaded<ClassicRecordPage>> {
@@ -46,12 +48,13 @@ export async function loadClassicRecord(chain: string, id: number): Promise<Load
   const dataset = read.data.related.find(r => r.kind === 'dataset')?.item as Dataset | undefined;
   if (!model || !dataset) return {status: 'unavailable', error: 'The run’s method or dataset could not be read.'};
   const height = read.data.height;
-  const [revisions, pinned, latest, event, dsEvents, mEvent, graph, config, parentRead] = await Promise.all([
+  const [revisions, pinned, latest, event, dsEvents, mEvent, graph, config, parentRead, driftRead] = await Promise.all([
     loadRevisions(dataset.id, dataset.latest, height),
     loadRevisionDetail(dataset.id, run.version, height),
     dataset.latest !== run.version ? loadRevisionDetail(dataset.id, dataset.latest, height) : Promise.resolve(null),
     runEvent(run), datasetEvents(dataset.id), modelEvent(model.id), graphOrNull(), getConfig(),
     model.parent ? import('@/lib/gno/server').then(m => m.getModel(model.parent!)) : Promise.resolve(null),
+    dataset.latest !== run.version ? getDrift(run.id) : Promise.resolve(null),
   ]);
   const parent = parentRead && parentRead.ok ? parentRead.data.item : null;
   const runs = graph?.runs ?? [];
@@ -73,6 +76,7 @@ export async function loadClassicRecord(chain: string, id: number): Promise<Load
     since: {laterRevisions: dataset.latest - run.version, sameMethodNow, forksOnLater},
     gnoweb: base && config.ok ? {run: `${base}:api-v1/run/${run.id}/detail`, dataset: `${config.data.datasetURL}:api-v1/${dataset.id}/${run.version}`} : null,
     indexed: dsEvents != null,
+    drift: driftRead?.ok ? driftRead.data : null,
   }};
 }
 
@@ -89,6 +93,9 @@ export interface ComposedRecordPage {
   revisions: number[][];
   event: DiscoveryItem | null;
   record: RecordData;
+  drift: ComputeDrift | null;
+  /** Realm operators the program calls, with the realm that registered each. */
+  operators: ComputeOperator[];
 }
 
 export async function loadComposedRecord(chain: string, id: number): Promise<Loaded<ComposedRecordPage>> {
@@ -103,14 +110,29 @@ export async function loadComposedRecord(chain: string, id: number): Promise<Loa
   const method = methods[0];
   const ds = datasetLatest.get(method.dataset);
   const revisions = ds ? await loadRevisions(ds.id, ds.latest, height) : [];
-  const event = await computeRunEvent(run);
+  const used = new Set(methods.flatMap(m => m.operators ?? []));
+  const [event, driftRead, operators] = await Promise.all([computeRunEvent(run), getComputeDrift(method.id), used.size ? loadOperators(used) : Promise.resolve([])]);
   const record: RecordData = {
     kind: 'compute-run', id: run.id, chain, dataset: method.dataset, method: method.id, methodLabel: 'composed', milli: run.milli,
     unit: method.unit.startsWith('unit:') ? method.unit.slice(5) : method.unit === '1' ? '1' : null,
     formula: infixProgram(method.program), pinned: method.version, revisions, runner: run.runner, block: event?.height ?? null,
     isFork: Boolean(method.parent),
   };
-  return {status: 'ok', data: {chain, height, readAt: read.readAt, run, method, methods, inputs, datasetLatest, revisions, event, record}};
+  return {status: 'ok', data: {chain, height, readAt: read.readAt, run, method, methods, inputs, datasetLatest, revisions, event, record,
+    drift: driftRead.ok ? driftRead.data : null, operators}};
+}
+
+/** Registered operators with the given names (bounded: four pages of the registry). */
+async function loadOperators(names: Set<string>): Promise<ComputeOperator[]> {
+  const found: ComputeOperator[] = [];
+  for (let offset = 0, page = 0; page < 4; page++) {
+    const r = await getComputeOperators(offset);
+    if (!r.ok) break;
+    found.push(...r.data.items.filter(o => names.has(o.name)));
+    offset += r.data.items.length;
+    if (!r.data.items.length || offset >= r.data.total || found.length === names.size) break;
+  }
+  return found;
 }
 
 /** Resolve a compute method and its dependencies (bounded: depth 4, 24 methods), with pinned inputs. */

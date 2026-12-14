@@ -2,7 +2,10 @@ import {formatMilli} from '@/lib/format';
 import {networkFor} from '@/lib/network';
 import type {BadgeData} from '@/lib/data/badge';
 
-/** "Reproducible · rainfall-mean v1 · 20.000 ✓", linking to the record; "Not verified" if replay fails. */
+/**
+ * "Reproducible · payrolls-mean v1 · 48.666 ✓", linking to the record; "Not verified" if replay fails.
+ * A living citation: when the data was revised after the record, it says what the same method gives now.
+ */
 export function Badge({data, href, theme = 'dark', compact = false}: {data: BadgeData; href: string; theme?: 'light' | 'dark'; compact?: boolean}) {
   const dark = theme === 'dark';
   const colors = dark ? {bg: '#14151A', ink: '#F2EFE8', ink2: '#B4B0BD', ok: '#6FE3B8', bad: '#F2C14E', line: 'rgba(255,255,255,.14)'}
@@ -19,6 +22,7 @@ export function Badge({data, href, theme = 'dark', compact = false}: {data: Badg
       <span style={{color: colors.ink2}}>·</span>
       <span style={{fontWeight: 600}}>{data.milli != null ? formatMilli(data.milli) : '—'}</span>
       {data.verified && <span aria-hidden="true" style={{color: tone}}>✓</span>}
+      {data.drift && <span style={{flexBasis: compact ? 'auto' : '100%', color: colors.bad, fontSize: compact ? 11 : 12}}>Data revised · v{data.drift.latest} gives {formatMilli(data.drift.current)}</span>}
       {!compact && net.kind !== 'mainnet' && <span style={{color: colors.ink2, fontSize: 11}}>{net.dataLabel}</span>}
     </a>
   );

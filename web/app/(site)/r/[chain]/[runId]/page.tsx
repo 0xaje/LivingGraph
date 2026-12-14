@@ -6,6 +6,7 @@ import {loadClassicRecord} from '@/lib/data/record';
 import {ReplayPanel} from '@/components/record/ReplayPanel';
 import {Provenance} from '@/components/record/Provenance';
 import {ObservationsChart} from '@/components/record/ObservationsChart';
+import {DriftNote} from '@/components/record/DriftNote';
 import {Unavailable, WrongChain} from '@/components/record/RecordStates';
 import {buttonClass} from '@/components/ui/Button';
 import {Eyebrow} from '@/components/ui/Pill';
@@ -90,8 +91,9 @@ export default async function RunPage({params}: Props) {
           {(d.since.laterRevisions > 0 || d.since.forksOnLater.length > 0) && (
             <section aria-labelledby="since" className="rounded-[22px] border border-line bg-surface p-6 flex flex-col gap-4">
               <h2 id="since" className="eyebrow text-accent">Since this run</h2>
+              {d.drift && <DriftNote milli={d.drift.milli} version={d.drift.version} latest={d.drift.latest} current={d.drift.current} subject={d.model.id} />}
               <p className="text-[16px] leading-relaxed">
-                {d.since.laterRevisions > 0 && <>{d.dataset.id} has {d.since.laterRevisions} newer revision{d.since.laterRevisions === 1 ? '' : 's'}. </>}
+                {d.since.laterRevisions > 0 && !d.drift && <>{d.dataset.id} has {d.since.laterRevisions} newer revision{d.since.laterRevisions === 1 ? '' : 's'}. </>}
                 {d.since.sameMethodNow && <>The same method on v{d.since.sameMethodNow.version} recorded <strong className="serif tabular text-lg">{formatMilli(d.since.sameMethodNow.milli)}</strong> <span className="font-mono text-[13px] text-ink-2">{formatDelta(d.since.sameMethodNow.milli - d.run.milli)}</span>. </>}
                 {d.since.forksOnLater.map(f => <span key={f.run.id}>{f.model.parent ? 'A fork' : 'Another method'}, <Link href={`/m/${chain}/${f.model.id}`} className="link font-mono text-fork">{f.model.id}</Link>, recorded {formatMilli(f.run.milli)} on v{f.run.version}. </span>)}
               </p>

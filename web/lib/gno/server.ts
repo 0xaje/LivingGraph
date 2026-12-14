@@ -2,7 +2,7 @@ import 'server-only';
 import {cache} from 'react';
 import {endpoints, proxiedPaths} from './endpoints';
 import type {
-  ApiResult, ComputeMethod, ComputeRead, ComputeReplay, ComputeRun, Config, DatasetManifest, Discovery, Graph,
+  ApiResult, ComputeDrift, ComputeMethod, ComputeOperators, ComputeRead, Drift, ComputeReplay, ComputeRun, Config, DatasetManifest, Discovery, Graph,
   IndexStatus, ObjectRead, Ready, Receipt, Replay, Revision, Dataset, Model, Run, Collection,
 } from './types';
 
@@ -47,6 +47,9 @@ export const getComputeMethods = cache((offset = 0) => read<ComputeRead<ComputeM
 export const getComputeMethod = cache((id: string) => read<ComputeRead<ComputeMethod>>(endpoints.computeMethod(id)));
 export const getComputeRun = cache((id: number) => read<ComputeRead<ComputeRun>>(endpoints.computeRun(id)));
 export const getComputeReplay = (id: number) => read<ComputeRead<ComputeReplay>>(endpoints.computeReplay(id), 12000);
+export const getDrift = cache((id: number) => read<Drift>(endpoints.drift(id), 12000));
+export const getComputeDrift = cache((method: string) => read<ComputeDrift>(endpoints.computeDrift(method), 12000));
+export const getComputeOperators = cache((offset = 0) => read<ComputeOperators>(endpoints.computeOperators(offset)));
 export const getDiscovery = (q: Parameters<typeof endpoints.discovery>[0]) => read<Discovery>(endpoints.discovery(q));
 export const getIndexStatus = cache(() => read<IndexStatus>(endpoints.indexStatus()));
 export const getReady = () => read<Ready>(endpoints.ready());

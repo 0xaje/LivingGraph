@@ -7,7 +7,7 @@ import {Dialog} from '@/components/ui/Dialog';
 import {CopyButton} from '@/components/ui/CopyButton';
 import {toast} from '@/components/ui/Toast';
 import {readClient} from '@/lib/gno/client';
-import {calculateProgram, classicMilli, type InputSeries} from '@/lib/compute';
+import {calculateProgram, classicMilli, programOperators, type InputSeries} from '@/lib/compute';
 import {formatMilli} from '@/lib/format';
 import {networkFor} from '@/lib/network';
 import {useNetwork} from '@/components/site/NetworkProvider';
@@ -26,6 +26,8 @@ export function ReplayPanel({record, calc, proofAvailable, origin}: {record: Rec
   const [share, setShare] = useState(false);
   const [embed, setEmbed] = useState(false);
   const composed = record.kind === 'compute-run';
+  // A realm operator is Gno code: only the chain replay recomputes a program that calls one.
+  const chainOnly = calc.type === 'composed' ? [...new Set(calc.methods.flatMap(m => programOperators(m.program)))] : [];
   const net = networkFor(record.chain);
   const path = composed ? `/cr/${record.chain}/${record.id}` : `/r/${record.chain}/${record.id}`;
   const url = origin + path;
@@ -67,7 +69,8 @@ export function ReplayPanel({record, calc, proofAvailable, origin}: {record: Rec
   const gnoText = gno.phase === 'idle' ? 'Not run in this session yet' : gno.phase === 'running' ? `Asking the realm to recompute against ${pinnedLabel}…` :
     gno.phase === 'match' ? `${formatMilli(gno.milli!)} · matches the record${gno.height ? ` · read at block ${gno.height}` : ''}` :
     gno.phase === 'mismatch' ? `${formatMilli(gno.milli!)} · differs from the recorded ${formatMilli(record.milli ?? 0)}` : `Unavailable now: ${gno.error}`;
-  const brText = browser.phase === 'idle' ? 'Recalculate from the pinned observations, in this browser' : browser.phase === 'running' ? 'Calculating…' :
+  const brText = chainOnly.length ? `Not available: this program calls ${chainOnly.map(o => 'x:' + o).join(', ')}, an operator written in Gno. Only the chain replay recomputes it.` :
+    browser.phase === 'idle' ? 'Recalculate from the pinned observations, in this browser' : browser.phase === 'running' ? 'Calculating…' :
     browser.phase === 'match' ? `${formatMilli(browser.milli!)} · matches, from the pinned observations` :
     browser.phase === 'mismatch' ? `${formatMilli(browser.milli!)} · differs from the record` : `Could not calculate: ${browser.error}`;
   const tone = (p: Phase) => p === 'match' ? 'text-verified' : p === 'mismatch' ? 'text-danger' : p === 'unavailable' ? 'text-warning' : 'text-ink-2';
@@ -81,7 +84,7 @@ export function ReplayPanel({record, calc, proofAvailable, origin}: {record: Rec
         <Button size="lg" onClick={replay} busy={gno.phase === 'running'} icon={<RotateCcw size={18} aria-hidden="true" />}>
           {gno.phase === 'running' ? 'Replaying in Gno…' : gno.phase === 'idle' ? 'Replay in Gno' : 'Replay again'}
         </Button>
-        <Button size="lg" variant="secondary" onClick={recalc} icon={<Calculator size={18} aria-hidden="true" />}>Reproduce in browser</Button>
+        {!chainOnly.length && <Button size="lg" variant="secondary" onClick={recalc} icon={<Calculator size={18} aria-hidden="true" />}>Reproduce in browser</Button>}
       </div>
       <div className="flex flex-wrap gap-2">
         <CopyButton value={url} label="Copy link" showLabel />

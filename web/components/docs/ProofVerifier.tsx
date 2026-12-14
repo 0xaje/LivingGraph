@@ -35,7 +35,9 @@ export function ProofVerifier() {
         {state.kind === 'busy' && <p className="text-ink-2">Verifying…</p>}
         {state.kind === 'ok' && (
           <div className="rounded-[20px] border border-verified/40 bg-verified-soft p-5 flex flex-col gap-2">
-            <p className="font-semibold text-verified flex items-center gap-2"><Check size={18} aria-hidden="true" />{state.name}: run {state.result.run} reproduces {formatMilli(state.result.milli)} on {state.result.chain}</p>
+            <p className="font-semibold text-verified flex items-center gap-2"><Check size={18} aria-hidden="true" />{state.name}: run {state.result.run} {state.result.chainReplayOnly
+              ? <>reproduced {formatMilli(state.result.milli)} on the {state.result.chain} chain replay</> : <>reproduces {formatMilli(state.result.milli)} on {state.result.chain}</>}</p>
+            {state.result.chainReplayOnly && <p className="text-[14px] text-ink-2">Chain replay only: this run calls {state.result.chainReplayOnly.map(o => 'x:' + o).join(', ')}, an operator written in Gno. This browser checked the inputs, hashes and operator source digests, not the arithmetic.</p>}
             <ul className="flex flex-col gap-1 text-[14px] text-ink-2">{state.result.checks.map(c => <li key={c}>✓ {c}</li>)}</ul>
           </div>
         )}
