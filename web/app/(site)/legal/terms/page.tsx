@@ -9,7 +9,7 @@ export default function TermsPage() {
     <DocsLayout current="/legal/terms" eyebrow="Legal" title="Terms of use" toc={[]}>
       <Banner tone="info">Draft for the owner’s review. Not yet adopted, and not legal advice.</Banner>
       <DocSection id="software" title="The software">
-        <p>The maintainer has not selected a public distribution license for the LivingGraph code. Copyright is retained by the respective rights holders.</p>
+        <p>The LivingGraph code is released under the <a href="https://github.com/0xaje/LivingGraph/blob/main/LICENSE">MIT License</a>. Third-party works keep their own terms.</p>
       </DocSection>
       <DocSection id="contributions" title="What you publish">
         <p>Contributions are public transactions on a blockchain and cannot be deleted. You are responsible for having the right to publish any dataset and for the accuracy of its unit, source and license labels.</p>

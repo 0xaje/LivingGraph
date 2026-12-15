@@ -8,7 +8,8 @@
 - Realms can record runs and cite them. `chain/contrib/report` is a living report that notices corrections; `chain/contrib/iqr` contributes an interquartile range operator.
 - The reference story now uses official data: the U.S. Bureau of Labor Statistics 2025 benchmark revision of payroll employment, signed by three separate accounts. `scripts/release.ps1 story` signs it on a public network with one key per role.
 - Contribute accepts decimals and up to 120 observations.
-- The README opens with a five-minute guide for judges and a section on why the product needs a chain.
+- The README opens with the demo video, the problem, the solution, why Gno.land, diagrams, screenshots and the live results on Onyx, followed by a five-minute guide for judges.
+- LivingGraph is released under the MIT License. The terms page says so.
 - LivingGraph is public at https://livinggraph.vercel.app, reading the Onyx testnet through a read service on Render's free plan.
 - The evidence index now keeps scanning while it is behind instead of pausing five seconds per window, and it skips redundant head checks. A full Onyx rebuild went from about 134 to about 330 blocks a minute from a home connection.
 - Ready for free public hosting: a `Dockerfile` and Render Blueprint (`render.yaml`) for the read service, a build step that bundles the manifest and API contract into the web app for Vercel, and an optional `LIVINGGRAPH_METRICS_TOKEN` that keeps `/metrics` private on a public port.

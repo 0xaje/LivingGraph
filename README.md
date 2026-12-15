@@ -8,6 +8,7 @@
   <a href="https://onyx.testnets.gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute"><img alt="Live on Onyx" src="https://img.shields.io/badge/live%20on-Gno.land%20Onyx%20testnet-6FE3B8?style=flat-square"></a>
   <a href="evidence/README.md"><img alt="Evidence" src="https://img.shields.io/badge/evidence-24%20confirmed%20transactions-15131C?style=flat-square"></a>
   <img alt="Gno" src="https://img.shields.io/badge/Gno-v1.8.1-15131C?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-15131C?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -41,6 +42,7 @@ Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tave
 - [Engineering and quality](#engineering-and-quality)
 - [What's next](#whats-next)
 - [For developers](#for-developers)
+- [License](#license)
 
 ## The problem
 
@@ -248,3 +250,7 @@ Use `/api/revision` with the exact version or `/api/replay` with the recorded ru
 Enable the compute realm and persistent index for composed methods, discovery, dataset manifests, portable proof, readiness and recovery. See the [backend API and operator guide](docs/BACKEND.md).
 
 For a long-running host, follow the [hosted backend runbook](docs/HOSTING.md). CI publishes commit-linked verification evidence from the signed hosted rehearsal. The [OpenAPI contract](docs/openapi.json) and `examples/inspect-run.mjs` are available for integrations.
+
+## License
+
+LivingGraph is released under the [MIT License](LICENSE). The U.S. Bureau of Labor Statistics data extract is public domain. LivingGraph is not affiliated with or endorsed by the BLS or by Gno.land.
