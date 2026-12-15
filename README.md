@@ -1,31 +1,206 @@
-# LivingGraph
+<p align="center">
+  <img src="docs/media/banner.png" alt="LivingGraph: the data changed, the answer remembers" width="100%">
+</p>
 
-Follow a result to the independently owned datasets and methods that produced it. LivingGraph is an executable knowledge atlas built on Gno.land. See [the product specification](docs/PRODUCT.md), [the architecture](docs/ARCHITECTURE.md), [current status](STATUS.md) and [the roadmap](docs/ROADMAP.md).
+<p align="center">
+  <a href="https://livinggraph.vercel.app"><img alt="Live app" src="https://img.shields.io/badge/live%20app-livinggraph.vercel.app-A594FF?style=flat-square"></a>
+  <a href="https://youtu.be/M3wEK-LuiBs"><img alt="Demo video" src="https://img.shields.io/badge/demo%20video-1%3A48-F2B55A?style=flat-square"></a>
+  <a href="https://onyx.testnets.gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute"><img alt="Live on Onyx" src="https://img.shields.io/badge/live%20on-Gno.land%20Onyx%20testnet-6FE3B8?style=flat-square"></a>
+  <a href="evidence/README.md"><img alt="Evidence" src="https://img.shields.io/badge/evidence-24%20confirmed%20transactions-15131C?style=flat-square"></a>
+  <img alt="Gno" src="https://img.shields.io/badge/Gno-v1.8.1-15131C?style=flat-square">
+</p>
 
-The realms are deployed and the full demonstration is recorded on the Onyx testnet, including signatures from the real Adena extension. The public site is https://livinggraph.vercel.app. See the [evidence](evidence/README.md). The product frontend is the Next.js app in `web/`. The original static explorer in `app/public` remains for the signed local proof and parity with native Gnoweb.
+<p align="center">
+  <b><a href="https://livinggraph.vercel.app">Try it</a></b> (no wallet needed) ·
+  <b><a href="https://youtu.be/M3wEK-LuiBs">Watch the demo</a></b> ·
+  <b><a href="#judge-in-five-minutes">Judge in five minutes</a></b> ·
+  <b><a href="evidence/README.md">Evidence</a></b> ·
+  <b><a href="docs/ARCHITECTURE.md">Architecture</a></b>
+</p>
 
-**Demo video (1:48):** https://youtu.be/M3wEK-LuiBs
+<p align="center">
+  <a href="https://youtu.be/M3wEK-LuiBs"><img src="docs/media/video.jpg" alt="Watch the LivingGraph demo on YouTube (1:48)" width="88%"></a>
+  <br><sub>Click to watch on YouTube. Every number in the film is official data recorded on Gno.land.</sub>
+</p>
+
+---
+
+**LivingGraph is an executable knowledge atlas on Gno.land.** Every result is a record tied to the exact dataset revision and the exact method that produced it. The chain keeps the record, replays the arithmetic on request, and tells you when the data underneath a result has since been corrected.
+
+Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail) by [@_gnoland](https://x.com/_gnoland), hosted on DoraHacks.
+
+## Contents
+
+- [The problem](#the-problem)
+- [The solution](#the-solution)
+- [See it working](#see-it-working)
+- [Why Gno.land](#why-gnoland)
+- [How it works](#how-it-works)
+- [Live on Onyx](#live-on-onyx)
+- [Judge in five minutes](#judge-in-five-minutes)
+- [Engineering and quality](#engineering-and-quality)
+- [What's next](#whats-next)
+- [For developers](#for-developers)
+
+## The problem
+
+On **February 11, 2026**, the U.S. Bureau of Labor Statistics published its annual benchmark revision. Payroll growth for 2025, first published as **584,000 jobs**, became **181,000**. That is 403,000 fewer jobs than first reported.
+
+Every brief, slide, dashboard and article that quoted the first number was now wrong, and nothing told them:
+
+- **Spreadsheets overwrite.** The old figure is gone, and so is the evidence of what a decision was based on.
+- **Notebooks drift.** Rerun the same notebook next year and it quietly reads different data.
+- **Citations go stale.** A number in a report has no link back to the data and method that made it, and no way to know the data moved.
+
+Official statistics are revised all the time: employment, inflation, GDP, health data, climate records. The problem is not that data changes. It is that **results forget where they came from.**
+
+## The solution
+
+LivingGraph turns every result into a **record with a receipt**:
+
+| | What it means |
+|---|---|
+| **Pinned inputs** | A result names the exact dataset revision it read. A correction never overwrites a revision; it appends a new one signed by the dataset's owner. |
+| **Immutable methods** | The method is code with a fixed identity. Changing it means publishing a new version or a fork, with a link to its parent. |
+| **Replay in Gno** | Press one button and the realm recomputes the result from its pinned inputs and says whether it matches. The chain does the arithmetic, not our servers. |
+| **Drift** | A record whose data was corrected later shows what the same, unchanged method gives on the latest revision: *"Recorded 584.000 on v1. On the latest revision, v2, jobs-added-2025 gives 181.000 (−403.000). The method did not change; the data did."* |
+| **Composition** | Other realms build on records. A report realm cites a result and notices the correction by itself. A challenger adds `iqr`, an operator written in Gno, that becomes part of the method language. |
+| **Proof you can check offline** | Download a proof file and verify it in your browser with Web Crypto. Nothing is uploaded and nothing has to be trusted. |
+| **Open to contribute** | Reading needs no wallet. Publishing data, writing a method, forking one or recording a run takes five steps: Choose, Prepare, Review, Sign, Receipt. Review shows exactly what Adena will sign. |
+
+## See it working
+
+All screenshots are from the live site and the live chain.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/home.jpg" alt="Home page with the featured record"><br><b>Every number is a record.</b> The featured result, 48.666 thousand jobs a month, with its pinned revision and a replay seal.</td>
+    <td width="50%"><img src="docs/media/replay.jpg" alt="Replay in Gno panel showing a match"><br><b>Replay in Gno.</b> The realm recomputed the run from the revision it pinned: <code>48.666 · matches the record</code>.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/drift.jpg" alt="Since this run: drift after the revision"><br><b>Drift.</b> 584.000 on v1, 181.000 on v2. The method did not change; the data did.</td>
+    <td><img src="docs/media/report.jpg" alt="The report realm rendered by Gnoweb"><br><b>A living report, rendered by the chain.</b> Written in Gno by the method author. It notices the correction every time it renders.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/operator.jpg" alt="A composed program calling the x:iqr operator"><br><b>An operator written in Gno.</b> The challenger's <code>x:iqr</code> runs inside a composed method and is replayed on chain.</td>
+    <td><img src="docs/media/proof.jpg" alt="Offline proof verifier with five passing checks"><br><b>Offline proof.</b> A downloaded proof checked in the browser: schema, transaction hash, event, input digest and recalculation.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/media/badge.png" alt="Embeddable badge: Reproducible, payrolls-mean v1, 48.666, data revised, v2 gives 15.083" width="560">
+  <br><sub>The embeddable badge. A citation on any website that says when its data moved.</sub>
+</p>
+
+## Why Gno.land
+
+LivingGraph needs four things at once: history nobody can rewrite, arithmetic anyone can rerun, methods anyone can read, and programs that can build on each other's results. A database gives you none of them without trusting whoever runs it. Gno.land gives all four as properties of the platform.
+
+- **The method is readable code, on chain.** Gno is an interpreted version of Go, and the chain stores and executes the source itself. A LivingGraph method is not a description of a calculation; it is Gno code anyone can open in [Gnoweb](https://onyx.testnets.gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute$source) and read like ordinary Go. On chains that deploy bytecode, checking what a contract computes needs a separate source-verification service.
+- **State lives where the code lives.** Realms are stateful programs. Datasets, revisions, methods and runs are realm state, so there is no separate database that someone could quietly edit, and no server that has to stay up for a record to exist.
+- **Replay is deterministic.** Every node executes the same Gno code over the same pinned revision and reaches the same answer. "Replay in Gno" asks the chain itself, through the same public RPC anyone can use.
+- **Gnoweb renders realms natively.** Every realm has a `Render` function, so records are readable at a plain URL without our website. The author's [report realm](https://onyx.testnets.gno.land/r/g19x5flpa6qgmnrgsewlxe35ne9derxk6k2rpk0l/report) is a living document: Gnoweb renders it, it replays its citation and it reports the correction, with no frontend involved.
+- **Composition with caller authority.** Realms call each other directly. LivingGraph authorizes protected writes from the immediate caller, so a contributor realm can record runs and register operators in its own name, and a write can never borrow someone else's authority.
+- **Authorship is a signature.** The data steward, the method author and the challenger are separate accounts. Who did what is part of the record, not a field someone typed.
+
+What the chain does **not** claim: it cannot prove that the observations were measured well, or that a statistic is the right one to use. It proves which data and which method produced a number, and that the number is reproducible. See [the methodology](https://livinggraph.vercel.app/methodology).
+
+| | Spreadsheet or database | LivingGraph on Gno.land |
+|---|---|---|
+| A correction | Overwrites the old figure | Appends a signed revision; the first print stays readable |
+| Who computed a result | Whoever ran it, unverifiable | Recomputed by the chain on request |
+| The method | A formula or script that may change | Immutable Gno code, readable in Gnoweb |
+| Knowing a citation is stale | Nobody tells you | Drift is read live from the latest revision |
+| Building on a result | Copy and paste | Another realm cites, records or extends it |
+
+## How it works
+
+```mermaid
+flowchart LR
+    S["Data steward<br/>publishes BLS tables v1, then the revision v2"] --> D[("dataset realm<br/>immutable revisions")]
+    A["Method author<br/>writes a method, records a run"] --> M[("model + compute realms<br/>methods, runs, replay, drift")]
+    C["Challenger<br/>forks a method, adds x:iqr"] --> O[("iqr realm<br/>an operator in Gno")]
+    D --> M
+    O --> M
+    M --> R[("report realm<br/>cites a run, notices corrections")]
+```
+
+```mermaid
+flowchart LR
+    U(["Reader"]) --> W["Web app<br/>Next.js on Vercel"]
+    W --> API["Read service<br/>Node.js on Render, indexes realm events"]
+    API --> RPC["Gno.land RPC"]
+    U -. "no wallet needed" .-> GW["Gnoweb"]
+    GW --> RPC
+    K(["Contributor"]) -- "signs in Adena" --> RPC
+    RPC --> CH[("Five realms on Onyx")]
+```
+
+The website and read service are conveniences. Gnoweb and `gnokey` reach every record directly. The browser never holds a key, and the server never signs anything. See [the architecture](docs/ARCHITECTURE.md) and the [decision records](docs/adr).
+
+## Live on Onyx
+
+The full story runs on the Gno.land **Onyx testnet** (`onyx-1`) with official BLS data: three separate accounts, five realms, 24 confirmed transactions between blocks 1,857,227 and 1,857,572.
+
+| Realm | Account | What it does |
+|---|---|---|
+| [`dataset`](https://onyx.testnets.gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/dataset) | Data steward | Immutable dataset revisions with sources, licences and digests |
+| [`model`](https://onyx.testnets.gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/model) | Data steward | Classic methods, runs, forks and replay |
+| [`compute`](https://onyx.testnets.gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute) | Data steward | Composed methods in a bounded stack language, realm operators, drift |
+| [`report`](https://onyx.testnets.gno.land/r/g19x5flpa6qgmnrgsewlxe35ne9derxk6k2rpk0l/report) | Method author | A living report that cites a run and notices corrections |
+| [`iqr`](https://onyx.testnets.gno.land/r/g1pg7xltgmunfhyk9vlur4jzmr6yjw80rt3erys5/iqr) | Challenger | An interquartile-range operator, written in Gno |
+
+Every recorded result matches the official figures, and every replay returns a match:
+
+| Record | Method | Result |
+|---|---|---|
+| [Run 1](https://livinggraph.vercel.app/r/onyx-1/1) | Mean monthly payroll change, as first published (v1) | 48.666 thousand jobs |
+| [Run 2](https://livinggraph.vercel.app/r/onyx-1/2) | The same method on the revision (v2) | 15.083 thousand jobs |
+| [Run 3](https://livinggraph.vercel.app/r/onyx-1/3) | A fork: best month of 2025 (v2) | 108.000 thousand jobs |
+| [Composed run 1](https://livinggraph.vercel.app/cr/onyx-1/1) | Jobs added in 2025, recorded through the report realm (v1) | 584.000, drift to 181.000 on v2 |
+| [Composed run 2](https://livinggraph.vercel.app/cr/onyx-1/2) | Median hourly earnings across ten supersectors, as first published (v1) | 37.155 USD/hour |
+| [Composed run 3](https://livinggraph.vercel.app/cr/onyx-1/3) | Benchmark revision: jobs added on v2 minus the v1 run it depends on | −403.000 thousand jobs |
+| [Composed run 4](https://livinggraph.vercel.app/cr/onyx-1/4) | Earnings spread with the Gno operator `x:iqr` (v2) | 11.170 USD/hour |
+| [Composed run 5](https://livinggraph.vercel.app/cr/onyx-1/5) | Payroll trend across 2025 (v2) | −2.541 thousand jobs per month |
+
+Every transaction hash and height: [evidence/deployment.json](evidence/deployment.json). How each step was verified: [evidence/README.md](evidence/README.md). The data extract and its provenance: [examples/data/bls-ces-benchmark-2025.json](examples/data/bls-ces-benchmark-2025.json).
 
 ## Judge in five minutes
 
 1. Open https://livinggraph.vercel.app. No wallet is needed to read anything.
 2. Open the featured record and press **Replay in Gno**. The realm recomputes the result from the revision it pinned and says whether it matches.
 3. Press **Reproduce in browser** for the same arithmetic in your browser, then **Download proof** and drop the file into the verifier on [the evidence page](https://livinggraph.vercel.app/evidence#verify). Nothing is uploaded.
-4. On a record whose data was revised later, read **Since this run**: what the same immutable method gives on the latest revision, read live without recording. The embeddable badge carries the same line.
-5. Open [the developers page](https://livinggraph.vercel.app/developers#operators) for the operator registry, the drift reads and the APIs.
+4. On a record whose data was revised later, read **Since this run**: what the same immutable method gives on the latest revision, read live without recording. Try [composed run 1](https://livinggraph.vercel.app/cr/onyx-1/1). The embeddable badge carries the same line.
+5. Open [the report realm in Gnoweb](https://onyx.testnets.gno.land/r/g19x5flpa6qgmnrgsewlxe35ne9derxk6k2rpk0l/report): a page rendered by the chain that noticed the correction on its own.
+6. Open [composed run 4](https://livinggraph.vercel.app/cr/onyx-1/4) for the Gno operator inside a program, and [the developers page](https://livinggraph.vercel.app/developers#operators) for the operator registry, the drift reads and the APIs.
 
-To see the full story with official data on your own machine, run `node scripts/dev-chain.mjs` (below). It republishes the U.S. Bureau of Labor Statistics 2025 benchmark revision of payroll employment ([extract and provenance](examples/data/bls-ces-benchmark-2025.json)) through three separate accounts, a living report realm and an operator written in Gno, then checks every recorded result, replay and drift against the extract.
+To run the whole story on your own machine, run `node scripts/dev-chain.mjs` (see [For developers](#for-developers)). It republishes the BLS revision through three separate accounts, a living report realm and an operator written in Gno, then checks every recorded result, replay and drift against the extract.
 
-## Why a chain
+## Engineering and quality
 
-- **Revisions cannot be rewritten.** A correction appends a revision signed by the dataset's owner. Earlier revisions stay readable at the same address, so a figure can always be traced to the exact numbers it read. A database administrator could edit them; here nobody can, including us.
-- **The replay does not depend on us.** Results are recomputed by Gno code anyone can read, executed by the chain, not by the LivingGraph servers. The read service and website are conveniences. Gnoweb and gnokey reach the same records without them.
-- **Other programs can build on a record.** A realm can cite a result, record runs in its own name, or register an operator that becomes part of the method language, all with authority taken from the immediate caller. `chain/contrib/report` and `chain/contrib/iqr` are two such realms.
-- **Authorship is a signature.** Who published the data, who wrote the method and who challenged it are accounts, not form fields.
+- **Realms.** Five Gno packages with unit tests and filetests for the refusals that cross a realm boundary: immutable versions, bounded inputs, paging and graph traversal, three-decimal fixed-point arithmetic, and units checked by the realm. Protected writes are authorized from the immediate caller, and no shared writable state crosses a realm boundary.
+- **Reproducibility.** Each record keeps the chain, realm, method identity, resolved dataset revision, input schema and arithmetic semantics. The browser verifier ports the same arithmetic and checks it against the chain.
+- **Read service.** Indexes realm events from the chain, serves bounded pages, receipts, replays and portable proofs, and is described by an [OpenAPI contract](docs/openapi.json).
+- **Frontend.** Next.js, keyboard and touch usable, light and dark themes, checked against WCAG 2.2 AA at 360, 768 and 1440 px by an automated sweep. Every status shown in the UI comes from the chain, and development data is labelled.
+- **Security.** No keys on the server or in the browser, reading never opens a wallet, and a missing receipt never triggers a second signature. See [SECURITY.md](SECURITY.md).
+- **Evidence.** Every deployment and verification is recorded with the command, tool version, environment and outcome in [evidence/](evidence/README.md).
 
-What the chain does not do: it does not prove that the observations were measured well, or that a statistic is the right one to use. See [the methodology](https://livinggraph.vercel.app/methodology).
+Built with Gno v1.8.1, the Adena wallet, Node.js, Next.js, Vercel and Render.
 
-## Run the read service and original explorer
+## What's next
+
+- **Mainnet.** The same story on `gnoland-1`, deployed with the release script that ran it on Onyx.
+- **Stale-result alerts.** Follow a dataset or method and see when an upstream revision makes your result outdated, then rerun it in one action while the old one stays pinned.
+- **More data and methods.** Timestamped series, tables, percentiles, regression, each with Gno tests, a browser port and offline verification.
+- **A developer kit.** A published SDK and a Gno realm template, so anyone can add a method realm without changes to LivingGraph.
+
+The full plan is in [the roadmap](docs/ROADMAP.md). Current status: [STATUS.md](STATUS.md). Changes: [CHANGELOG.md](CHANGELOG.md). Product specification: [docs/PRODUCT.md](docs/PRODUCT.md).
+
+## For developers
+
+The product frontend is the Next.js app in `web/`. The original static explorer in `app/public` remains for the signed local proof and parity with native Gnoweb.
+
+### Run the read service and original explorer
 
 You need Node.js 22.13 or newer plus the pinned [Gno v1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) tools. The Gno source checkout supplies standard libraries when the binary is built from source. Set GNOROOT to that checkout in this configuration.
 
@@ -40,7 +215,7 @@ Open the [browser explorer](http://127.0.0.1:4173) and the [local Gnoweb](http:/
 
 The original explorer opens a connected execution trail from recorded Gno results, with a Contribute panel for the classic dataset, model and run calls. The web app below is the product frontend and supports every action, including composed methods. Gnoweb and gnokey remain available for native writes and package deployment. See [wallet signing](docs/WALLET.md).
 
-## Run the web app
+### Run the web app
 
 The product frontend in `web/` is a Next.js 16 app that reads the chain through the read service and never holds a key. See [ADR 0004](docs/adr/0004-next-frontend.md).
 
@@ -53,7 +228,7 @@ cd web && npm ci && npm run dev
 
 Set `LIVINGGRAPH_API_URL=http://127.0.0.1:4174` and `LIVINGGRAPH_PUBLIC_URL=http://localhost:3000` in `web/.env.local`. Everything on chain `dev` is labelled development data and is discarded when the script stops.
 
-## Verify
+### Verify
 
 ```sh
 gno test -v ./chain/dataset ./chain/model ./chain/compute ./chain/contrib/iqr ./chain/contrib/report
@@ -69,7 +244,7 @@ The web tests cover the browser arithmetic port, wallet actions, contribution va
 
 The Gno tests cover immutable versioning, integer and decimal series, input identifiers, cross-realm computation, series instructions, realm operators and realm runners, drift, fork lineage and historical reproduction. Filetests check the refusals that cross a realm boundary. The local signed proof covers unauthorized and stale mutations, a data-bound rejection, native Gnoweb rendering and the browser read API. Read adapter tests exercise the query decoder and network guard. Shared deployment and artifact evidence are recorded in [the evidence directory](evidence/README.md). For configuration and signers, see [credential requirements](docs/CREDENTIALS.md) and the [mainnet runbook](docs/MAINNET.md). On Windows, `scripts/release.ps1` checks a network and sends simulated, priced and confirmed uploads and calls with gnokey.
 
-## Run the signed integration proof
+### Run the signed integration proof
 
 Run `node scripts/local-proof.mjs` from the repository root with Gno tools on PATH
 or set GNO_BIN to their directory. It starts an empty isolated devnet, signs three package uploads, and verifies the app with disposable signing
@@ -81,7 +256,7 @@ If the default proof ports are in use, choose three unused loopback ports with
 
 Set `LIVINGGRAPH_BACKEND_LOAD=1` before the local proof command to run the loopback load profiles and the 100,000-event synthetic index benchmark. Optionally set `LIVINGGRAPH_LOAD_REPORT` to a local path for the timing JSON. The harness uses only the disposable Gno service and local synthetic data. The resulting timings do not cover a hosted RPC, public internet traffic, or production hardware.
 
-## Read collection pages and immutable revisions
+### Read collection pages and immutable revisions
 
 Start with `GET /api/collection?kind=run`. The other kinds are `dataset` and `model`. The response includes `chain`, `realm`, `observedHeight`, `ceiling`, `items`, and `nextOffset`. Each page has at most 20 items. When `nextOffset` is present, pass it as `offset` along with the original `ceiling`, for example `/api/collection?kind=run&offset=20&ceiling=123`. The ceiling fixes collection membership and run ordering across appends. `observedHeight` is the node height seen before the read. Dataset rows can show a newer `latest` revision on later requests.
 
