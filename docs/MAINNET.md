@@ -1,6 +1,6 @@
 # Mainnet release runbook
 
-Mainnet is the Gnome Tavern judging target. Continue to run disposable proofs on a local chain, then repeat the demonstration on gnoland-1 after the owner confirms the deployer, funds and signing approval. The [organizer's December 11 update](https://teapawt.org/_gnoland/article/2131425976332730521) states that builders using the screening allocation should use the same key that deployed on testnet. The final funding cutoff is December 16 at 02:00 WAT and submissions close December 18 at 02:00 WAT.
+Mainnet is the Gnome Tavern judging target. Continue to run disposable proofs on a local chain, then repeat the demonstration on gnoland-1 after the owner confirms the deployer, funds and signing approval. The [organizer's December 11 update](https://x.com/_gnoland/status/2131425976332730521) states that builders using the screening allocation should use the same key that deployed on testnet. The final funding cutoff is December 16 at 02:00 WAT and submissions close December 18 at 02:00 WAT.
 
 ## Before signing
 

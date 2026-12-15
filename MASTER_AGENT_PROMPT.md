@@ -32,13 +32,8 @@ Conduct thorough research into:
 - Interactive computational platforms.
 - Developer infrastructure products.
 - Collaborative research applications.
-- Award-winning digital products.
-- Successful historical hackathon projects.
-- Relevant competing Gnome Tavern submissions.
 
-Study products such as Observable, Linear, Notion, GitHub, Wolfram, Jupyter, Dune, Vercel and other exceptionally designed applications.
-
-Research their strengths, weaknesses, interaction patterns, information architecture and product experiences.
+Research interaction patterns, information architecture and product experience as general principles. Record the principles LivingGraph applies, not the products they came from.
 
 Do not copy their branding or interfaces. Extract valuable design and engineering principles and create an original identity for LivingGraph.
 
@@ -576,15 +571,7 @@ https://docs.gno.land/
 Official manifesto:
 https://docs.gno.land/manifesto/
 
-Study successful historical hackathon products and identify transferable principles.
-
-Our external competitive benchmark is Hearth.
-
-Hearth demonstrates a programmable virtual world composed of independently authored contributions.
-
-LivingGraph must establish its own competitive identity through independently owned executable knowledge, reproducible computation and permissionless composition.
-
-Do not copy Hearth.
+LivingGraph must establish its own identity through independently owned executable knowledge, reproducible computation and permissionless composition. Do not copy or cite other projects.
 
 Our objective is to deliver a stronger overall product through originality, technical execution, user experience, usefulness, ecosystem alignment and demonstration quality.
 

@@ -22,4 +22,4 @@ A record from a working research instrument. The home page opens with a human id
 
 ## History
 
-The first explorer in `app/public` used Space Grotesk and Instrument Serif. Its references were Perkz's ownership walkthrough ([perkz.fun](https://perkz.fun/)) and Clobell's timeline and receipts ([clobell.xyz](https://clobell.xyz/)). It remains in the repository for the signed local proof and for parity with native Gnoweb. [ADR 0004](docs/adr/0004-next-frontend.md) records the move to the Next.js app.
+The first explorer in `app/public` used Space Grotesk and Instrument Serif. It remains in the repository for the signed local proof and for parity with native Gnoweb. [ADR 0004](docs/adr/0004-next-frontend.md) records the move to the Next.js app.
