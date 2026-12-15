@@ -2,12 +2,12 @@
 
 ## Mission and audience
 
-LivingGraph lets independent contributors publish data and executable methods that other people can inspect, reuse and challenge. Source files, changing upstream datasets, ambiguous notebook state and missing execution provenance make otherwise useful results hard to reproduce. LivingGraph sits between a research workspace and public infrastructure. Its primary artifact is the relationship among authors, immutable revisions, executable definitions and results.
+Numbers move people. A jobs figure shifts a budget, a health statistic shapes a policy, a climate series decides where money goes. When that number is later corrected, the decisions built on it rarely hear about it. LivingGraph lets independent contributors publish data and executable methods that other people can inspect, reuse and challenge, so that every result keeps its history and can always be checked. Source files, changing upstream datasets, ambiguous notebook state and missing execution provenance make otherwise useful results hard to reproduce. LivingGraph sits between a research workspace and public infrastructure. Its primary artifact is the relationship among authors, immutable revisions, executable definitions and results.
 
-- Data steward Noor publishes a dataset and appends a correction. Consumers can keep their original revision or opt into recomputation.
-- Method author Sam creates a compatible computation and shares its output. Another contributor forks the method without requesting edit access.
-- Reviewer Paz opens the dependency graph from a result, inspects the authors and exact inputs, reproduces the result, and compares a fork against the same revision.
-- Application developer Jo discovers typed modules, validates dependencies and uses a supported API or static Gno import to build a shareable application.
+- A data steward publishes a dataset and appends a correction. Consumers can keep their original revision or opt into recomputation.
+- A method author creates a compatible computation and shares its output. Another contributor forks the method without requesting edit access.
+- A challenger opens the dependency graph from a result, inspects the authors and exact inputs, reproduces the result, and compares a fork against the same revision.
+- An application developer discovers typed modules, validates dependencies and uses a supported API or static Gno import to build a shareable application.
 
 The trust proposition is computational reproducibility. Source credibility, data validity, licensing and interpretation remain independent questions.
 
@@ -38,6 +38,6 @@ Threats include stale writes, spoofed network, off-chain data substitution, impo
 
 ## Roadmap and sustainability
 
-Phases 1 and 2 of the original plan are complete on Onyx: the realm boundary, signed end-to-end results, historical and fork behaviour in Gnoweb and the graph, wallet flows, indexed evidence, stable routes, discovery and workspaces. The current plan is in [the roadmap](ROADMAP.md).
+On the Onyx testnet the full loop runs with official BLS data, three independent accounts and five realms: the realm boundary, signed end-to-end results, historical replay, forks, composition, a realm operator, a living report, drift, wallet flows, indexed evidence, discovery and workspaces. The plan ahead is in [the roadmap](ROADMAP.md).
 
 The public protocol should support independent clients. Explore revenue from hosted indexing, institutional SLA and managed contributor workspaces after verifying user needs and unit costs. Avoid mandatory subscriptions or token incentives for basic public contribution.

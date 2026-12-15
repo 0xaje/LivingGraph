@@ -1,6 +1,6 @@
 # Security
 
-Report issues privately to the repository owner through the private repository's configured contact channel. Include affected revision, impact and sanitized diagnostics. Never include wallet secrets, production credentials or confidential datasets.
+People will make decisions on the numbers LivingGraph records, so a flaw here matters. Report issues privately to the repository owner, [@0xaje](https://github.com/0xaje) on GitHub, and do not open a public issue for a vulnerability. Include the affected revision, impact and sanitized diagnostics. Never include wallet secrets, production credentials or confidential datasets.
 
 Dataset writes use immediate caller ownership and expected versions. Models and runs are append-only. Limits cover slug length, observation counts and magnitudes, page sizes and RPC request duration. The deterministic calculation uses signed integer milli-units. No arbitrary execution is accepted by the web service or current realms. On-chain data and contributor addresses are public. Code and dataset credentials must stay off chain.
 

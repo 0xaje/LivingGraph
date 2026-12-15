@@ -56,6 +56,8 @@ Every brief, slide, dashboard and article that quoted the first number was now w
 
 Official statistics are revised all the time: employment, inflation, GDP, health data, climate records. The problem is not that data changes. It is that **results forget where they came from.**
 
+Somewhere today a budget, a policy or a headline rests on a figure that has already been corrected, and the people relying on it have no way to know. LivingGraph exists so that the figure can tell them.
+
 ## The solution
 
 LivingGraph turns every result into a **record with a receipt**:
@@ -183,9 +185,9 @@ The full plan is in [the roadmap](docs/ROADMAP.md). Current status: [STATUS.md](
 
 ## For developers
 
-The product frontend is the Next.js app in `web/`. The original static explorer in `app/public` remains for the signed local proof and parity with native Gnoweb.
+The product is the Next.js app in `web/`. The read service also serves a lightweight explorer from `app/public`, used for local work and the signed integration proof.
 
-### Run the read service and original explorer
+### Run the read service and lightweight explorer
 
 You need Node.js 22.13 or newer plus the pinned [Gno v1.8.1](https://github.com/gnolang/gno/releases/tag/v1.8.1) tools. The Gno source checkout supplies standard libraries when the binary is built from source. Set GNOROOT to that checkout in this configuration.
 
@@ -198,7 +200,7 @@ npm start
 
 Open the [browser explorer](http://127.0.0.1:4173) and the [local Gnoweb](http://127.0.0.1:8888). The explorer uses the dev network by default. See [.env.example](.env.example) for supported environment values and [the demo](docs/DEMO.md) for the real transaction sequence. Set variables in the shell or run Node with its --env-file option.
 
-The original explorer opens a connected execution trail from recorded Gno results, with a Contribute panel for the classic dataset, model and run calls. The web app below is the product frontend and supports every action, including composed methods. Gnoweb and gnokey remain available for native writes and package deployment. See [wallet signing](docs/WALLET.md).
+The lightweight explorer opens a connected execution trail from recorded Gno results, with a Contribute panel for the classic dataset, model and run calls. The web app below is the product frontend and supports every action, including composed methods. Gnoweb and gnokey remain available for native writes and package deployment. See [wallet signing](docs/WALLET.md).
 
 ### Run the web app
 

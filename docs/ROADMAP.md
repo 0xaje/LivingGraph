@@ -1,26 +1,26 @@
 # Roadmap
 
-Updated 2026-12-14. Each item serves the central thesis: anyone can follow a result to the independently owned data and methods that produced it, reproduce it, and challenge it without asking permission. Items are ordered by dependency, not by size. "Done when" is the acceptance test. [Status](../STATUS.md) records what already runs.
+Updated 2026-12-15. Each item serves the central thesis: anyone can follow a result to the independently owned data and methods that produced it, reproduce it, and challenge it without asking permission. Items are ordered by dependency, not by size. "Done when" is the acceptance test. [Status](../STATUS.md) records what already runs.
 
 ## Where we are
 
-On the Onyx testnet the full loop works with real signatures. Owned and documented dataset revisions, classic and composed methods, forks, pinned and latest runs, Gno replay, browser recomputation, portable proofs, compare, discovery and receipts are all live. The product frontend covers every planned route and passes accessibility checks at three widths in both themes.
+On the Onyx testnet the full loop works with real signatures and official data. The 2025 BLS benchmark revision is published by a data steward, analysed by a method author, cited by a living report realm and challenged with an operator written in Gno, across five realms and three accounts. Owned and documented revisions, classic and composed methods, forks, pinned and latest runs, drift, Gno replay, browser recomputation, portable proofs, compare, discovery and receipts are all live. The site is public, and every page passes accessibility checks at three widths in both themes.
 
 ## Phase 0 · Launch (to December 18, 2026)
 
 | Item | Done when |
 |---|---|
-| Mainnet deployment | All three realms are on `gnoland-1`, verified byte for byte, with receipts in `evidence/deployment.json`. |
-| Mainnet demonstration with separate owners | Data, method and challenger are three different accounts. Every replay matches. |
-| Public hosting | The site and read service run behind TLS with per-client limits on a chosen provider and domain. `/readyz` is monitored. |
+| Mainnet deployment | All five realms are live on `gnoland-1`, verified byte for byte, with receipts in `evidence/deployment.json`. |
+| Mainnet story with separate owners | Steward, author and challenger are three different accounts. Every recorded value, replay and drift matches the extract. |
+| Public hosting | Done on free plans: the site on Vercel and the read service on Render, monitored through `/healthz`. Next: TLS edge limits and a durable volume. |
 | CI on GitHub reviewed | The latest `main` run is green, including the web build and UI sweep. |
-| Submission | A short video and written walkthrough of the demonstration, linking live records and the evidence page. |
+| Submission | Done: a 1:48 film and a written walkthrough that link live records and the evidence page. |
 
 ## Phase 1 · Harden the public release
 
 - **Measured performance.** p95 indexed reads under 500 ms and interactions under 200 ms on a reference phone and network, measured on the public host. Done when the budgets are in CI or monitoring with alerts.
 - **Archive and recovery.** An archive-capable RPC or a dedicated node, scheduled index backups with off-host copies, and a rehearsed restore on the public host.
-- **Security review.** External review of the realms, the read service proxy and the signing flow. Bug reporting channel, final legal pages, and a decision on repository visibility.
+- **Security review.** External review of the realms, the read service proxy and the signing flow. A bug reporting channel and final legal pages.
 - **Gnoweb parity.** Every object readable and every action callable natively in Gnoweb, linked from each page, so the custom site is never the only way in.
 
 ## Phase 2 · Richer data and methods

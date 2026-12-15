@@ -17,10 +17,10 @@ The [OpenAPI contract](openapi.json) covers the existing read paths. `node examp
 | `/healthz` | Process liveness. |
 | `/readyz` | Checks the configured realms and reports current index state. Returns `503` when a configured index is still catching up or degraded. |
 | `/api/index/status` | Deployment, starting height, checkpoint, observed head, lag, last check time and state. |
-| `/api/discovery?kind=run&q=rainfall&limit=20` | Indexed publications and runs by kind, object ID prefix, related dataset or method prefix, and optional contributor `owner`. Kinds are `dataset`, `model`, `run`, `compute-method`, and `compute-run`. Pass the returned `nextBefore` as `before` with the same filters. Each row includes the committed hash, block and event position. |
-| `/api/dataset-manifest?id=rainfall&version=1` | Immutable integer-series contents, publisher, canonical input encoding, declared unit, source and license, and SHA-256 digests. |
+| `/api/discovery?kind=compute-run&q=jobs&limit=20` | Indexed publications and runs by kind, object ID prefix, related dataset or method prefix, and optional contributor `owner`. Kinds are `dataset`, `model`, `run`, `compute-method`, and `compute-run`. Pass the returned `nextBefore` as `before` with the same filters. Each row includes the committed hash, block and event position. |
+| `/api/dataset-manifest?id=us-payrolls-2025&version=1` | Immutable series contents, publisher, canonical input encoding, declared unit, source and license, and SHA-256 digests. |
 | `/api/run-proof?id=1&download=1` | Portable recorded run proof with input digest, replay, realm source digests, block and event fields, and raw transaction bytes. Add `kind=compute-run` for a composed run. |
-| `/api/compute?kind=method&id=change-in-mean` | A method definition, dependencies, pinned dataset, protocol and work budget. `kind=methods&offset=0` lists up to 20 append-ordered definitions. `kind=run&id=1` reads a composed run and `kind=replay&id=1` recomputes it in Gno. |
+| `/api/compute?kind=method&id=benchmark-revision` | A method definition, dependencies, pinned dataset, protocol and work budget. `kind=methods&offset=0` lists up to 20 append-ordered definitions. `kind=run&id=1` reads a composed run and `kind=replay&id=1` recomputes it in Gno. |
 | `/api/transaction?hash=…` | Exact receipt lookup. A matching previously indexed receipt can be served when the RPC is unavailable. The response labels this as `saved-index`. A failed receipt carries `failure`, a plain reason mapped from the realm panic (for example a stale expected version, a taken ID, mixed units or division by zero), so the UI can suggest a fix. |
 
 Discovery may lag production writes. A proof already indexed remains readable during an outage. A missing entry during catch-up is not proof of absence. Before the configured start height exists, index status is `waiting-for-start` and readiness stays unavailable.
@@ -29,17 +29,18 @@ HTTP concurrency defaults to 32 in-flight reads per process, configurable with `
 
 ## Publish and reproduce a composed method
 
-`PublishDocumented(id, expected, values, unit, source, license)` records provenance atomically with a revision. Use `1` for dimensionless observations or declare an exact case-sensitive unit such as `mm`. Source references accept `https://`, `ipfs://` or `doi:`. The chain stores labels without asserting the source or license is accurate. Existing `Publish` revisions keep an undocumented unit scoped to that dataset.
+`PublishDocumented(id, expected, values, unit, source, license)` records provenance atomically with a revision. Use `1` for dimensionless observations or declare an exact case-sensitive unit such as `thousand-jobs`. Source references accept `https://`, `ipfs://` or `doi:`. The chain stores labels without asserting the source or license is accurate. Existing `Publish` revisions keep an undocumented unit scoped to that dataset.
 
 The `bounded-stack/1` program is a comma-separated sequence. `count`, `sum`, `mean` and `peak` read the method's pinned integer-series revision. `n:<integer>` pushes a dimensionless constant and `@<method-id>` calls a previously published method. Binary operations are `+`, `-`, `*`, `/`, `min` and `max`. Addition, subtraction, min and max require equal units. Multiplication requires a dimensionless operand, and division accepts a dimensionless denominator or matching units. There is no implicit unit conversion. The result is a signed value in thousandths, with division truncated toward zero. Publication checks stack shape, units, arithmetic and input availability. Limits are 24 instructions per method, 96 expanded instructions, four dependency levels, and ±1,000,000,000 for intermediate milli-values. Backward-only references prevent dependency cycles at publication.
 
-The web app's **Contribute** signs compute `Publish` (Compose a method), `Fork` and `Record` in Adena, with a browser preview of the result. Gnoweb Actions and `gnokey maketx call` work too. The original explorer's panel covers only the classic calls. The additional demo calls are:
+The web app's **Contribute** signs compute `Publish` (Compose a method), `Fork` and `Record` in Adena, with a browser preview of the result. Gnoweb Actions and `gnokey maketx call` work too. These composed calls from the [BLS story](DEMO.md) show the language at work:
 
 | Owner | Function and arguments | Expected result |
 | --- | --- | --- |
-| Dataset contributor | `Publish(initial-mean, rainfall, 1, mean)` | Immutable method pinned to v1 |
-| Second contributor | `Publish(change-in-mean, rainfall, 2, mean,@initial-mean,-)` | Composed method combining v1 and v2 |
-| Second contributor | `Record(change-in-mean)` | `16.000` |
+| Method author | `Publish(jobs-added-2025, us-payrolls-2025, 1, sum)` | Jobs added in 2025, pinned to the first print |
+| Method author | `Publish(benchmark-revision, us-payrolls-2025, 2, sum,@jobs-added-2025,-)` | What the revision removed, combining v1 and v2 |
+| Method author | `Record(benchmark-revision)` | `-403.000` thousand jobs |
+| Challenger | `Publish(earnings-spread, us-hourly-earnings-mar-2025, 2, x:iqr)` | A program that calls an operator written in Gno |
 
 Save the composed receipt hash. Reproduce through `/api/compute` and download the proof. Verify either proof format offline with `node scripts/verify-run-proof.mjs <proof.json>`. Offline verification checks transaction-byte hash, input digests and arithmetic. It does not independently prove consensus inclusion or the truth, rights or units of published observations.
 

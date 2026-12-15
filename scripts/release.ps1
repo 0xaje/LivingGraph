@@ -2,7 +2,7 @@
 #
 #   & .\scripts\release.ps1 check   -Network mainnet                  # read-only: chain, gas price, balance, realms
 #   & .\scripts\release.ps1 upload  -Network mainnet -Realm dataset   # simulate, show the cost, ask, then broadcast
-#   & .\scripts\release.ps1 demo    -Network mainnet                  # the 11 deployer calls of docs/DEMO.md
+#   & .\scripts\release.ps1 demo    -Network mainnet                  # the 11 calls of the first, single-deployer demonstration
 #   & .\scripts\release.ps1 story   -Network onyx -Author <key> -Challenger <key> [-Fund 10] [-From <step>]
 #       # deploy the core realms under gno.land/r/<deployer> and run the BLS story of scripts/story.mjs:
 #       # the deployer is the data steward; the author and challenger keys sign their own steps and own their

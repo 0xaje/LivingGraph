@@ -19,7 +19,3 @@ A record from a working research instrument. The home page opens with a human id
 - Contribute is a five-step flow: Choose, Prepare, Review, Sign, Receipt. Review shows exactly what Adena will sign. The receipt tracks Signed, Broadcast, In block and Executed by exact hash.
 - Shapes, labels and dashed fork connectors complement colour. Reduced motion stops moving signals and animated counters. Every scrolling region can be reached by keyboard. Layouts hold at 360 px.
 - Empty, partial, stale and unavailable states say which of these they are and what to do next.
-
-## History
-
-The first explorer in `app/public` used Space Grotesk and Instrument Serif. It remains in the repository for the signed local proof and for parity with native Gnoweb. [ADR 0004](docs/adr/0004-next-frontend.md) records the move to the Next.js app.

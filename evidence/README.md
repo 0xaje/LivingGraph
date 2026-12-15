@@ -1,5 +1,11 @@
 # Evidence
 
+Every claim LivingGraph makes is backed here by the command that was run, the tool versions, the environment and what happened. Nothing is described as working unless it ran.
+
+## What is live now
+
+The BLS story runs on the Onyx testnet across five realms and three accounts, 24 confirmed transactions between blocks 1,857,227 and 1,857,572. Every recorded value, Gno replay and drift matches the official extract. See [Version 2 on Onyx](#version-2-on-onyx--2026-12-14) below and the hashes in [deployment.json](deployment.json) under `onyxV2`. The sections that follow are the full verification log in the order it happened.
+
 ## Executed on December 14, 2026
 
 - Gno v1.8.1 source commit 296f29ac3a70e2110bdc84c0975aa43625b31132 on Windows. All five tests passed with `gno test -v ./chain/dataset ./chain/model`. The source-built CLI reports develop because the release version was not injected at build time.
