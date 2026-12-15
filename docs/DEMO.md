@@ -2,6 +2,8 @@
 
 On February 11, 2026, the U.S. Bureau of Labor Statistics told the country that 2025 had added 403,000 fewer jobs than it first reported. Every brief, slide and article that quoted the first figure became wrong at once, and none of them knew. This demonstration replays that moment on Gno.land, with the official numbers, and shows what it looks like when a result remembers where it came from.
 
+This is the story the [demo film](https://youtu.be/M3wEK-LuiBs) tells in 1:48 ([script](VIDEO.md)).
+
 Every observation comes from the official extract in `examples/data/bls-ces-benchmark-2025.json` (BLS, public domain). Nothing is invented. Three separate accounts sign the story, because ownership is the point: the people who publish data, the people who analyse it and the people who question it should never need each other's permission.
 
 - **The steward** republishes the official tables: `us-payrolls-2025` (monthly payroll changes, thousand jobs) and `us-hourly-earnings-mar-2025` (hourly earnings by industry, USD/hour).
