@@ -115,26 +115,9 @@ What the chain does **not** claim: it cannot prove that the observations were me
 
 ## How it works
 
-```mermaid
-flowchart LR
-    S["Data steward<br/>publishes BLS tables v1, then the revision v2"] --> D[("dataset realm<br/>immutable revisions")]
-    A["Method author<br/>writes a method, records a run"] --> M[("model + compute realms<br/>methods, runs, replay, drift")]
-    C["Challenger<br/>forks a method, adds x:iqr"] --> O[("iqr realm<br/>an operator in Gno")]
-    D --> M
-    O --> M
-    M --> R[("report realm<br/>cites a run, notices corrections")]
-```
+<p align="center"><img src="docs/media/diagram-story.png" alt="Three accounts and five realms: the data steward publishes to the dataset realm, the method author records runs and cites them in the report realm, the challenger registers the iqr operator; model and compute replay every record" width="100%"></p>
 
-```mermaid
-flowchart LR
-    U(["Reader"]) --> W["Web app<br/>Next.js on Vercel"]
-    W --> API["Read service<br/>Node.js on Render, indexes realm events"]
-    API --> RPC["Gno.land RPC"]
-    U -. "no wallet needed" .-> GW["Gnoweb"]
-    GW --> RPC
-    K(["Contributor"]) -- "signs in Adena" --> RPC
-    RPC --> CH[("Five realms on Onyx")]
-```
+<p align="center"><img src="docs/media/diagram-architecture.png" alt="Architecture: readers use the web app on Vercel and the read service on Render, or Gnoweb and gnokey directly; contributors sign in Adena; everything reads from and writes to the Gno.land RPC node and the five realms on Onyx" width="100%"></p>
 
 The website and read service are conveniences. Gnoweb and `gnokey` reach every record directly. The browser never holds a key, and the server never signs anything. See [the architecture](docs/ARCHITECTURE.md) and the [decision records](docs/adr).
 
