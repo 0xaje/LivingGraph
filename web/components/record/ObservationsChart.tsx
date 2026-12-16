@@ -17,7 +17,7 @@ export function ObservationsChart({values, compare, label, compareLabel, unit, t
   const ink = tone === 'paper' ? 'var(--record-ink)' : 'var(--ink)';
   return (
     <figure className="flex flex-col gap-3">
-      <div className="scrollbox">
+      <div tabIndex={0} role="region" aria-label={label + ' observation chart'} className="scrollbox">
         <svg width={width} height={height + 44} viewBox={`0 0 ${width} ${height + 44}`} role="img"
           aria-label={`${label}: ${values.join(', ')}${compare ? `. ${compareLabel}: ${compare.join(', ')}` : ''}`}>
           <line x1="0" x2={width} y1={zero} y2={zero} stroke="var(--line-strong)" />

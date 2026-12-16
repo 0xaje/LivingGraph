@@ -10,7 +10,7 @@ const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const runner = await fetch(`${base}/api/object?kind=run&id=1`).then(r => r.json()).then(j => j.item?.runner).catch(() => null);
 const routes = (process.env.ROUTES ?? [
   '/', '/records', '/atlas', '/atlas?view=list', '/compare?a=1&b=3', '/contribute', '/receipts', '/me',
-  '/r/dev/1', '/cr/dev/1', '/d/dev/rainfall', '/d/dev/rainfall/v/2', '/m/dev/rainfall-peak', '/c/dev/change-in-mean',
+  '/r/dev/1', '/cr/dev/1', '/d/dev/us-payrolls-2025', '/d/dev/us-payrolls-2025/v/2', '/m/dev/payrolls-mean', '/c/dev/jobs-added-2025',
   ...(runner ? [`/u/${runner}`] : []), '/developers', '/methodology', '/evidence', '/status', '/brand',
   '/about', '/security', '/legal/terms', '/legal/privacy', '/no-such-page', '/embed/r/dev/1',
 ].join(',')).split(',');
@@ -29,7 +29,11 @@ try {
       const errors = [];
       const onError = e => errors.push(e.message);
       page.on('pageerror', onError);
-      await page.goto(base + route, {waitUntil: 'networkidle', timeout: 60000});
+      const response = await page.goto(base + route, {waitUntil: 'networkidle', timeout: 60000});
+      const expectedStatus = route === '/no-such-page' ? 404 : 200;
+      if (response?.status() !== expectedStatus) {
+        problems.push(`${theme} ${width} ${route}: HTTP ${response?.status() ?? 'unavailable'}, expected ${expectedStatus}`);
+      }
       await page.waitForTimeout(400);
       const result = await page.evaluate(async src => {
         const w = document.documentElement.clientWidth;

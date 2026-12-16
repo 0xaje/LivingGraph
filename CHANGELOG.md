@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Mainnet preflight checks each funded Onyx signer and all five destination paths. Mainnet release steps ask before signing a simulation and again before broadcast, with a receipt journal for safe resume after GPAS. CI rehearses the release on Gno v1.9.0.
+- The browser CI sweep checks the live BLS fixture routes and expected HTTP statuses. Readers can focus observation charts to scroll them with the keyboard.
 
 - Datasets can hold up to 120 observations with three decimal places (`decimal-series/2`). Integer datasets, methods and proofs are unchanged.
 - Composed methods gain `median`, `low`, `first`, `last` and `trend`, and can call operators written in Gno by other realms (`x:<name>`). The developers page lists the operators registered on the network.
