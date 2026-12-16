@@ -4,7 +4,13 @@ Every claim LivingGraph makes is backed here by the command that was run, the to
 
 ## What is live now
 
-The BLS story runs on the Onyx testnet across five realms and three accounts, 24 confirmed transactions between blocks 1,857,227 and 1,857,572. Every recorded value, Gno replay and drift matches the official extract. See [Version 2 on Onyx](#version-2-on-onyx--2026-12-14) below and the hashes in [deployment.json](deployment.json) under `onyxV2`. The sections that follow are the full verification log in the order it happened.
+The BLS story runs on the Onyx testnet across five realms and three accounts, 24 confirmed transactions between blocks 1,857,227 and 1,857,572. Every recorded value, Gno replay and drift matches the official extract. See [Version 2 on Onyx](#version-2-on-onyx--2026-12-14) below and the hashes in [deployment.json](deployment.json) under `onyxV2`.
+
+## December 16, 2026 mainnet preflight
+
+- `scripts/release.ps1 check` used the three named Onyx keys and the official RPC. The synced `gnoland-1` node reported v1.9.0, exactly 50 GNOT per role, and no packages at the five intended paths. The staged plan digest was `D7F60D84A7A2F4CB1B78A02D8A75F512D9FFD064A608CF6903A4358A53A894B3`. All five staged Gno source files matched the live Onyx files byte for byte.
+- On Windows with Node v26.14.0 and Gno v1.9.0 (`fc88fda`), all five realm suites, 40 Node tests, the signed disposable-chain proof with Chrome, and the PowerShell confirmation and journal regression test passed. The signed proof also exercised receipt lookup, browser signing with disposable keys, and index restore during an RPC outage.
+- The 24-step `scripts/dev-chain.mjs` BLS rehearsal matched all recorded results, replays and drift. A separate `release.ps1 story -Network dev` rehearsal used three disposable signers and address-length namespaces. It confirmed 24 distinct receipts, and a second invocation resumed without sending anything. The release's measurements at the live mainnet rates of 1 ugnot per 1,000 gas and 100 ugnot per byte, with its gas margins, give 0.318009 GNOT in gas and 9.737300 GNOT in deposits. The estimates by signer are 6.917622 GNOT for the steward, 1.965717 for the author, and 1.171970 for the challenger. The mainnet inert policy can change execution costs, and the actual upload deposit is assessed at GPAS activation. The mainnet checks did not sign, broadcast, or install any packages.
 
 ## Executed on December 14, 2026
 

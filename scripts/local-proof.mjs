@@ -78,7 +78,7 @@ async function until(url, service, ready = async response => response.ok) {
 function call(realm, name, args, signer, reject = false, broadcastFailure = false) {
   return key(['maketx', 'call', '-home', keys, '-remote', rpc, '-chainid', chain,
     ...(broadcastFailure ? ['-simulate', 'skip'] : []),
-    '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '20000000',
+    '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '50000000',
     '-pkgpath', realm, '-func', name, ...args.flatMap(value => ['-args', String(value)]), signer],
   password + '\n', reject);
 }
@@ -131,7 +131,7 @@ try {
     const before = await client.request('abci_query', {path: 'vm/qfile', data: Buffer.from(entry.path).toString('base64'), height: '0', prove: false});
     assert.ok(before.response.ResponseBase.Error, node.log());
     const receipt = await key(['maketx', 'addpkg', '-home', keys, '-remote', rpc, '-chainid', chain,
-      '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '20000000',
+      '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '50000000',
       '-pkgpath', entry.path, '-pkgdir', entry.directory, 'noor'], password + '\n');
     transactions.push({label: 'Deploy ' + entry.path, receipt});
   }
@@ -206,7 +206,7 @@ try {
   const missing = await fetch(explorer + '/api/object?kind=run&id=200');
   assert.equal(missing.status, 404);
   const revision = await fetch(explorer + '/api/revision?id=rainfall&version=1&height=' + graph.height);
-  assert.deepEqual(await revision.json(), {id: 'rainfall', version: 1, values: [12, 18, 30]});
+  assert.deepEqual(await revision.json(), {id: 'rainfall', version: 1, schema: 'integer-series/1', values: [12, 18, 30]});
   const invalid = await fetch(explorer + '/api/revision?version=1&height=' + graph.height);
   assert.equal(invalid.status, 400);
   const collection = await fetch(explorer + '/api/collection?kind=run&ceiling=' + originalRuns.ceiling);
@@ -311,7 +311,8 @@ try {
   const browser = process.env.LIVINGGRAPH_BROWSER_EXECUTABLE ?
     await (await import('./browser-proof.mjs')).checkBrowser(explorer, wallet) : undefined;
   await record('Publish dataset named list', datasetRealm, 'Publish', ['list', 0, '4,5,6'], 'noor');
-  assert.deepEqual(await client.revision('list', 1, await client.status()), {id: 'list', version: 1, values: [4, 5, 6]});
+  assert.deepEqual(await client.revision('list', 1, await client.status()),
+    {id: 'list', version: 1, schema: 'integer-series/1', values: [4, 5, 6]});
   stage = 'back up the live index and verify its restored service during RPC outage';
   const snapshot = path.join(home, 'evidence-backup.sqlite');
   const restoredFile = path.join(home, 'evidence-restored.sqlite');

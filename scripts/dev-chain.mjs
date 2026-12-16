@@ -61,7 +61,7 @@ async function until(url, ready) {
 }
 
 const call = (realm, func, args, signer, reject = false) => key(['maketx', 'call', '-home', keys, '-remote', rpc, '-chainid', chain,
-  '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '20000000',
+  '-insecure-password-stdin', '-gas-fee', '200000ugnot', '-gas-wanted', '50000000',
   '-pkgpath', realm, '-func', func, ...args.flatMap(v => ['-args', String(v)]), signer], password + '\n', reject);
 
 let stopping = false;

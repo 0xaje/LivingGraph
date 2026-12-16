@@ -1,6 +1,6 @@
 # LivingGraph status
 
-Updated 2026-12-15. Every claim below links to the evidence behind it. [Evidence](evidence/README.md)
+Updated 2026-12-16. Every claim below links to the evidence behind it. [Evidence](evidence/README.md)
 
 ## Where we stand
 
@@ -24,8 +24,8 @@ A real number, corrected by its own publisher, now lives on a public chain with 
 
 ## Open
 
-1. **Mainnet deployment.** Judging requires a deployment on `gnoland-1`. The release script, the staged sources and the expected values are ready, and the same five realms will be published under the same steward key. It waits for mainnet GNOT and the owner's approval to sign. [Mainnet runbook](docs/MAINNET.md)
-2. **A separate person for each role.** On mainnet the author and challenger use fresh accounts, ideally held by different people.
+1. **Mainnet deployment.** The read-only check matched the three Onyx signer addresses to the local keys, found 50 GNOT in each account, and confirmed that all five intended paths are absent on `gnoland-1`. The 24-step story has been rehearsed on a disposable Gno v1.9.0 chain. The release awaits the owner's approval to sign. [Mainnet runbook](docs/MAINNET.md) · [Preflight evidence](evidence/README.md#december-16-2026-mainnet-preflight)
+2. **Separate role ownership.** The mainnet release uses the same three separate signing accounts as Onyx. Independent people running those roles remain a product goal.
 3. **Hosting limits.** Render's free disk does not survive a restart, so the index rebuilds from its start height (about 6 minutes on Onyx) after a redeploy.
 4. **Legal pages** are drafts for the owner's review.
 

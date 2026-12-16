@@ -10,6 +10,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    env:
+      LIVINGGRAPH_GNO_RELEASE: v1.9.0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: gnolang/gno
-          ref: v1.8.1
+          ref: ${{ env.LIVINGGRAPH_GNO_RELEASE }}
           path: gno
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -49,6 +51,10 @@ jobs:
           path: ${{ runner.temp }}/livinggraph-release-evidence.json
           if-no-files-found: error
           retention-days: 30
+      - name: Test the PowerShell release workflow
+        shell: pwsh
+        run: ./scripts/test-release.ps1
+        working-directory: livinggraph
       - name: Type-check, test and build the web app
         run: |
           npm ci
