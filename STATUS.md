@@ -20,13 +20,12 @@ A real number, corrected by its own publisher, now lives on a public chain with 
 - **Public site at no cost.** https://livinggraph.vercel.app reads from https://livinggraph-read.onrender.com on Gno mainnet. The landing page features the original and revised mainnet payroll results and their peak fork. No wallet is needed to read, replay or verify. [Hosting](docs/HOSTING.md)
 - **Quality.** Gno tests for all five realms, 40 root tests, 20 web tests, type check, production build, and a UI sweep at 360, 768 and 1440 px in both themes with axe WCAG 2.2 AA checks. [README › Verify](README.md#verify)
 - **Open source.** The repository is public under the MIT License.
-- **Entered.** LivingGraph is submitted to the Gnome Tavern hackathon on DoraHacks, with a 1:48 demo film on YouTube.
+- **DoraHacks submission complete.** The public Gnome Tavern entry includes the Gno mainnet deployment URL and realm path at the top of Details, along with the Onyx testnet link, public repository, and demo video. [View the submitted entry](https://dorahacks.io/build/54488) · [Mainnet receipts](https://livinggraph.vercel.app/evidence#transactions)
 
 ## Open
 
-1. **DoraHacks links.** All 24 mainnet transactions are confirmed, and the public site and eight downloadable proofs are on mainnet. The submission needs its mainnet deployment URL and realm path.
-2. **Separate role ownership.** The mainnet release uses the same three separate signing accounts as Onyx. Independent people running those roles remain a product goal.
-3. **Hosting limits.** Render's free disk does not survive a restart, so the index rebuilds from its start height (about 6 minutes on Onyx) after a redeploy.
-4. **Legal pages** are drafts for the owner's review.
+1. **Separate role ownership.** The mainnet release uses the same three separate signing accounts as Onyx. Independent people running those roles remain a product goal.
+2. **Hosting limits.** Render's free disk does not survive a restart, so the index rebuilds from its start height (about 6 minutes on Onyx) after a redeploy.
+3. **Legal pages** are drafts for the owner's review.
 
 What comes next is in the [roadmap](docs/ROADMAP.md).
