@@ -1,10 +1,10 @@
 # Roadmap
 
-Updated 2026-12-15. Each item serves the central thesis: anyone can follow a result to the independently owned data and methods that produced it, reproduce it, and challenge it without asking permission. Items are ordered by dependency, not by size. "Done when" is the acceptance test. [Status](../STATUS.md) records what already runs.
+Updated 2026-12-17. Anyone can follow a result to the independently owned data and methods that produced it, reproduce it, and challenge it without asking permission. The engineering phases follow their dependencies. The post-hackathon product plan below defines what to build and what evidence should decide the next step. [Status](../STATUS.md) records what already runs.
 
 ## Where we are
 
-On the Onyx testnet the full loop works with real signatures and official data. The 2025 BLS benchmark revision is published by a data steward, analysed by a method author, cited by a living report realm and challenged with an operator written in Gno, across five realms and three accounts. Owned and documented revisions, classic and composed methods, forks, pinned and latest runs, drift, Gno replay, browser recomputation, portable proofs, compare, discovery and receipts are all live. The site is public, and every page passes accessibility checks at three widths in both themes.
+The submitted app reads from Gno mainnet. The 2025 BLS benchmark revision was published by a data steward, analysed by a method author, cited by a living report realm and challenged with an operator written in Gno, across five realms and three accounts. Readers can open the original result, see how the revision changes it, replay the calculation and download a portable proof without a wallet. Contributors use the existing Adena signing flow. [Mainnet example](https://livinggraph.vercel.app/cr/gnoland-1/3) · [Deployment evidence](../evidence/deployment.json)
 
 ## Phase 0 · Launch (to December 18, 2026)
 
@@ -15,6 +15,32 @@ On the Onyx testnet the full loop works with real signatures and official data. 
 | Public hosting | Done on free plans: the site on Vercel and the read service on Render, monitored through `/healthz`. Next: TLS edge limits and a durable volume. |
 | CI on GitHub reviewed | The latest `main` run is green, including the web build and UI sweep. |
 | Submission | Done: a 1:48 film and a written walkthrough that link live records and the evidence page. |
+
+## Post-hackathon product plan
+
+Keep the submitted app and DoraHacks entry as they are during judging. Begin commercial implementation and outreach after judging concludes and the owner authorizes the start. The mainnet example demonstrates that LivingGraph can preserve and replay a published figure. The paid pilot will test whether a team values having someone track its own figures through a revision.
+
+### Who uses it and who pays
+
+Start with economic research teams, policy publishers and labour-market data providers that publish recurring analysis based on public data. The buyer is the team responsible for a report or dashboard. When an upstream release changes a published figure, LivingGraph helps the team identify the affected result, calculate the revised figure and decide whether to update the report. Readers can follow the citation, reproduce the original result and download the proof for free. Data stewards and method authors continue to contribute through the public protocol.
+
+### First commercial release
+
+1. **Show the workflow on a For Publishers page.** Use the existing mainnet record to show how estimated U.S. payroll growth for 2025 changed from 584,000 to 181,000 jobs. Link both releases, show the pinned result alongside the revision, and give the reader access to replay, the downloadable proof and the embeddable badge.
+2. **Accept a paid pilot request.** Ask for a work email, publication and link to a recurring chart or figure based on public data. Record requests in a private queue and track the agreed scope, invoice, next release date and delivery. Keep customer contact and billing information off-chain. A hosted invoice is enough for the first pilot.
+3. **Deliver the first pilots manually.** Test a $300 fixed price to document one published figure and check it through its next scheduled release. Deliver a shareable record, sources for both releases, and a short note explaining what moved or stayed the same. Use the existing publishing, replay and proof flows. Quote the delivery date relative to the source release and log the work and direct costs.
+
+### What earns the next investment
+
+| Stage | What to build or test | Evidence to move forward |
+| --- | --- | --- |
+| First commission | Ask the initial five prospects for a recent revision that caused work, how often that happens, and who can approve the pilot. Offer the same scope at the test price. | A team names a figure and approves an invoice or purchase order. If nobody can name a figure they would pay to track, revisit the buyer or use case before building billing or a dashboard. |
+| Recurring publisher service | Track selected figures and add revision alerts, team review, shared workspaces and recurring billing as needed. Choose the first feature based on the work customers repeatedly ask us to do. | A paid team uses the record in its work and asks LivingGraph to cover another release or figure. Track time per delivery, direct cost and renewal or expansion requests. |
+| Paid contributor commissions | Match teams with analysts or data stewards for commissioned datasets, methods or independent checks. Start with manual scoping, attribution and payment. | Publishers repeatedly ask for specialist help and approve paid assignments. Consider marketplace workflows after the manual process has repeat demand. |
+
+### Customer acquisition after judging
+
+Start with individual conversations with the five researched teams. Ask which release affected a real chart, how the team caught it, and whether it had to update any published work. Keep prospects, replies, invoices and follow-ups in a private CRM or spreadsheet. An AI agent can research relevant publications, identify public business contact routes and draft outreach grounded in the prospect's work. A person reviews the research and approves each message before it is sent. Publish customer examples only with their permission.
 
 ## Phase 1 · Harden the public release
 
@@ -53,4 +79,8 @@ On the Onyx testnet the full loop works with real signatures and official data. 
 
 ## Sustainability
 
-The public protocol and basic contribution stay free, with no mandatory subscription or token gate. Revenue to explore once real users confirm the need: hosted indexing and archives, institutional service levels, and managed workspaces for research teams.
+The public protocol and basic contribution stay free to use. Public records, replay and proof downloads remain accessible without a subscription or wallet. Commercial income comes from services around those records.
+
+- **LivingGraph revenue.** Charge for scoped pilots first, then for managed monitoring, publishing and team workflows once repeat demand is established. Hosted indexing, archives and institutional service levels are longer-term options when customers ask for them.
+- **Contributor earnings.** Pay analysts and data stewards from customer-funded commissions for agreed deliverables. LivingGraph can charge a disclosed coordination fee when it manages a commission.
+- **Gno.land activity.** Publishing datasets, revisions, methods and results generates mainnet transactions and applicable GNOT fees. Track those fees as delivery costs separately from customer invoices and contributor payouts.
