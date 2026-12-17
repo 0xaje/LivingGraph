@@ -195,7 +195,177 @@
     "observedHeight": 2269279,
     "observedOn": "2026-12-14",
     "observedExampleNamespace": "livinggraph",
-    "deployments": []
+    "deployments": [],
+    "transactions": [
+      {
+        "step": 1,
+        "label": "Deploy gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/dataset",
+        "role": "steward",
+        "height": 2327860,
+        "hash": "Z8MomNfzPMA7nKMUgECRXkA2p+NKx9ysHE2bEM4iCik="
+      },
+      {
+        "step": 2,
+        "label": "Deploy gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/model",
+        "role": "steward",
+        "height": 2328926,
+        "hash": "Fkru12eNKlMMi6tEnd7ngnQPnLyraJgOFOcozV0sOGg="
+      },
+      {
+        "step": 3,
+        "label": "Deploy gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute",
+        "role": "steward",
+        "height": 2330772,
+        "hash": "1d588rCldsqyLMD8CbRgMOrpjo/238q857hjS8mmrG4="
+      },
+      {
+        "step": 4,
+        "label": "The steward publishes 2025 payroll changes as first published",
+        "role": "steward",
+        "height": 2331738,
+        "hash": "6AgKXTG0n6Cm/TrDZE+zYbHOc7XlzFCngUVVrA0h/zk="
+      },
+      {
+        "step": 5,
+        "label": "The steward publishes March 2025 hourly earnings as estimated",
+        "role": "steward",
+        "height": 2331815,
+        "hash": "jSmml13Fix8qtNyXSNsG81oRdU5zTeVmEemDSMimFQs="
+      },
+      {
+        "step": 6,
+        "label": "The author creates the average monthly gain",
+        "role": "author",
+        "height": 2332000,
+        "hash": "/8/VUmEXJ9rT0If2fbs2vRYtwjWM2gleOANX08MYFvQ="
+      },
+      {
+        "step": 7,
+        "label": "The author records the average on the first print",
+        "role": "author",
+        "height": 2332150,
+        "hash": "rNonyUVvfGQaYAUJqMuYdCmDAlgUb7X97da5h6JYHvw="
+      },
+      {
+        "step": 8,
+        "label": "The author publishes jobs added in 2025, pinned to the first print",
+        "role": "author",
+        "height": 2332316,
+        "hash": "BmjTMb9nd9JlJyp5uw9GByUfsFEve7No9q5BDbAaQ/Q="
+      },
+      {
+        "step": 9,
+        "label": "The author deploys a living report realm",
+        "role": "author",
+        "height": 2332400,
+        "hash": "9vM7a1q6ERfHnLQluPlCqhjLwIW0C3L0HGU/NyTuOZ4="
+      },
+      {
+        "step": 10,
+        "label": "The report cites jobs added in 2025",
+        "role": "author",
+        "height": 2333765,
+        "hash": "GBlPR5SrUG827iCrrZ8bCPB9+B+yRhwjlDBZQZ377dc="
+      },
+      {
+        "step": 11,
+        "label": "The challenger deploys an interquartile range operator written in Gno",
+        "role": "challenger",
+        "height": 2333915,
+        "hash": "qk9tFV6LdrfvlBxLiP/O0b3xAwnxrQuUXl+9zO7B3Fw="
+      },
+      {
+        "step": 12,
+        "label": "The author publishes the median hourly wage across industries",
+        "role": "author",
+        "height": 2334992,
+        "hash": "wE5kIaiyBsJHA4GrW41q25LnP4kYfdt3iGIXRYxpBfM="
+      },
+      {
+        "step": 13,
+        "label": "The author records the median wage",
+        "role": "author",
+        "height": 2335096,
+        "hash": "8XoMs5jzz1mgvZ0W+eTLe3f+TXLuHgv/MApv/E44b/c="
+      },
+      {
+        "step": 14,
+        "label": "The steward publishes the benchmark revision of payrolls",
+        "role": "steward",
+        "height": 2335355,
+        "hash": "DwQW8GqCVuFw+xPbVn4Ca07PgBGrrfAAjAuFxG3Tu8g="
+      },
+      {
+        "step": 15,
+        "label": "The steward publishes the revised hourly earnings",
+        "role": "steward",
+        "height": 2335429,
+        "hash": "DriAgsRKwehoKp7wuUiySOk/vtWxtkW8/12GdnUMku4="
+      },
+      {
+        "step": 16,
+        "label": "The author records the average on the revision",
+        "role": "author",
+        "height": 2335569,
+        "hash": "0/WUZ4adRRUqhmvcE5uywID+riWJz8Z0KqZ0ejOeH/k="
+      },
+      {
+        "step": 17,
+        "label": "The challenger forks the best month",
+        "role": "challenger",
+        "height": 2335639,
+        "hash": "EOgA47qjCXfcs6bHcI+iCvl1TB+/FkvRC4FWUttHC+g="
+      },
+      {
+        "step": 18,
+        "label": "The challenger records the best month on the revision",
+        "role": "challenger",
+        "height": 2335731,
+        "hash": "iHETgsRq1mGb4SfzXpAJ3N2lkLOXouiINoOtf7TUr7o="
+      },
+      {
+        "step": 19,
+        "label": "The author composes what the benchmark removed",
+        "role": "author",
+        "height": 2335886,
+        "hash": "emNeqMfjRdWfaPn6cngUpazjXJPGzKLVZjQwuIjcxWg="
+      },
+      {
+        "step": 20,
+        "label": "The author records what the benchmark removed",
+        "role": "author",
+        "height": 2336004,
+        "hash": "GPEEdaMs0sQ7jONl5M6zZwPvW8/sAjuAUE1RdXHwRak="
+      },
+      {
+        "step": 21,
+        "label": "The challenger publishes the wage spread with the Gno operator",
+        "role": "challenger",
+        "height": 2336082,
+        "hash": "rdyk+6+f66eSHKs6ojMGuO3hjvqHmjw9HYZPpc0oa68="
+      },
+      {
+        "step": 22,
+        "label": "The challenger records the wage spread",
+        "role": "challenger",
+        "height": 2344412,
+        "hash": "P3yBWhiiw6QWIDpL68When/zh2usSW9gQs24v0uEC8I="
+      },
+      {
+        "step": 23,
+        "label": "The challenger publishes the hiring trend on the revision",
+        "role": "challenger",
+        "height": 2344476,
+        "hash": "LvJnGSqsdEayhs6tjpLY/1MaadP5xXGFGDw8AGqF7EI="
+      },
+      {
+        "step": 24,
+        "label": "The challenger records the hiring trend",
+        "role": "challenger",
+        "height": 2344552,
+        "hash": "Ga0sL828M7P90DZ5bP7IYWKCEiRa5x8MvV5Xl/VrOAQ="
+      }
+    ]
   },
   "onyxV2": {
     "chainId": "onyx-1",

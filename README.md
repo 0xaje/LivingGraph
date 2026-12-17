@@ -132,6 +132,8 @@ The website and read service are conveniences. Gnoweb and `gnokey` reach every r
 
 The mainnet release uses official BLS data, three signing accounts, and five live realms. It recorded 24 confirmed transactions from block 2,327,860 through block 2,344,552. [Release status](STATUS.md) · [Mainnet verification](evidence/README.md#december-17-2026-public-mainnet-read-check)
 
+The [deployment manifest](evidence/deployment.json) lists all 24 verified mainnet transaction hashes and block heights under `mainnet.transactions`, in release order.
+
 | Realm | Account | What it does |
 |---|---|---|
 | [`dataset`](https://gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/dataset) | Data steward | Immutable dataset revisions with sources, licences and digests |
