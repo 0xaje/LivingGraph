@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The landing page features the confirmed mainnet payroll records. The wallet sheet can retry Adena detection and the site allows the official Chrome extension to load its page bridge.
+
 - Classic result pages can use the live graph if a related-object request fails. The landing page reports unavailable data without showing false comparisons or development values.
 
 - Mainnet preflight checks each funded Onyx signer and all five destination paths. Mainnet release steps ask before signing a simulation and again before broadcast, with a receipt journal for safe resume after GPAS. CI rehearses the release on Gno v1.9.0.

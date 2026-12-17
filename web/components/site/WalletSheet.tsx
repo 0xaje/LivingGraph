@@ -36,7 +36,8 @@ export function WalletSheet() {
       description="Reading needs no wallet. You connect only to publish, fork or record.">
       {status === 'not-installed' && (
         <div className="flex flex-col gap-4">
-          <p className="text-[15px] text-ink-2 leading-relaxed">Adena isn’t installed in this browser. Install it from the official site, then reload this page. Everything else on LivingGraph works without it.</p>
+          <p className="text-[15px] text-ink-2 leading-relaxed">LivingGraph couldn’t detect Adena in this tab. If it’s already installed, check that the extension can access this site, then reload the page.</p>
+          <Button size="lg" onClick={() => void connect()}>Check for Adena again</Button>
           <a href="https://www.adena.app/" target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'lg')}>Get Adena <ExternalLink size={16} aria-hidden="true" /></a>
         </div>
       )}

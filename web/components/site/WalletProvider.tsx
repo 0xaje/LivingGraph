@@ -1,6 +1,6 @@
 'use client';
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
-import {AdenaWallet, WalletError, adenaProvider} from '@/lib/adena/wallet';
+import {AdenaWallet, WalletError, adenaProvider, waitForAdena} from '@/lib/adena/wallet';
 import type {Account} from '@/lib/adena/actions';
 
 export type WalletStatus = 'unknown' | 'not-installed' | 'disconnected' | 'connecting' | 'connected' | 'wrong-network' | 'error';
@@ -57,8 +57,8 @@ export function WalletProvider({chain, children}: {chain: string | null; childre
   const connect = useCallback(async () => {
     if (!chain) { setError('The read service is unavailable, so the network is unknown.'); setStatus('error'); return null; }
     setStatus('connecting'); setError(null);
-    try { return apply(await wallet().connect(chain)); } catch (e) { return apply(null, e); }
-  }, [chain, wallet, apply]);
+    try { return apply(await new AdenaWallet(await waitForAdena()).connect(chain)); } catch (e) { return apply(null, e); }
+  }, [chain, apply]);
 
   const disconnect = useCallback(() => {
     setAccount(null); setStatus(adenaProvider() ? 'disconnected' : 'not-installed'); setError(null);
@@ -68,10 +68,13 @@ export function WalletProvider({chain, children}: {chain: string | null; childre
   // Never prompt on load. Re-read silently only when this browser connected before.
   useEffect(() => {
     const t = setTimeout(() => {
-      if (!adenaProvider()) { setStatus('not-installed'); return; }
+      if (!adenaProvider()) {
+        setStatus(current => current === 'unknown' ? 'not-installed' : current);
+        return;
+      }
       let remembered = false;
       try { remembered = localStorage.getItem(REMEMBER) === '1'; } catch {}
-      if (remembered) void refresh(); else setStatus('disconnected');
+      if (remembered) void refresh(); else setStatus(current => current === 'unknown' ? 'disconnected' : current);
     }, 400);
     return () => clearTimeout(t);
   }, [refresh]);

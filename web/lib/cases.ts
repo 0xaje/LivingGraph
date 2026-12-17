@@ -27,7 +27,11 @@ export const cases: Record<string, FeaturedCase> = {
     runs: {'1:payrolls-mean': 1, '2:payrolls-mean': 2, '2:payrolls-best-month': 3}, hero: 1,
     composed: {method: 'benchmark-revision', run: 3},
   },
-  // gnoland-1: filled in after the owner-approved mainnet deployment. Until then, home shows its empty state.
+  'gnoland-1': {
+    dataset: 'us-payrolls-2025', revisions: [1, 2], baseline: 'payrolls-mean', fork: 'payrolls-best-month',
+    runs: {'1:payrolls-mean': 1, '2:payrolls-mean': 2, '2:payrolls-best-month': 3}, hero: 1,
+    composed: {method: 'benchmark-revision', run: 3},
+  },
 };
 
 export function caseFor(chain: string | null | undefined): FeaturedCase | null {

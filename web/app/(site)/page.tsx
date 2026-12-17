@@ -64,7 +64,7 @@ export default async function Home() {
         <div className="relative">
           {home?.hero ? <HeroRecord data={home.hero} latest={home.heroLatest} fork={home.heroFork} /> : (
             <EmptyState title={home ? `No featured record on ${net?.name} yet` : 'The read service is unavailable'}
-              body={home ? 'The featured case has not been recorded on this network. Every record that exists is in the atlas.' : 'Live records appear here once the LivingGraph read service answers.'}
+              body={home ? 'The featured result could not be loaded. Browse the atlas for available records.' : 'Live records appear here once the LivingGraph read service answers.'}
               action={home ? {href: '/atlas', label: 'Open the atlas'} : {href: '/status', label: 'Check network status'}} />
           )}
         </div>

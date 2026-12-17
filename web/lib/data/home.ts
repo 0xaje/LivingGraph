@@ -79,9 +79,12 @@ export async function loadHome(): Promise<HomeData | null> {
   let story: HomeData['story'] = null;
   const seals = featured ? revisionsBy.get(featured.dataset) ?? [] : [];
   const byId = new Map(graph.runs.map(r => [r.id, r]));
-  if (featured && seals.length) {
+  if (featured) {
     const heroRun = byId.get(featured.hero);
-    if (heroRun) hero = runRecord(graph, heroRun, seals, (await runEvent(heroRun))?.height ?? null);
+    if (heroRun?.model === featured.baseline && heroRun.version === featured.revisions[0] &&
+        modelFor(graph, heroRun.model)?.dataset === featured.dataset) {
+      hero = runRecord(graph, heroRun, seals, (await runEvent(heroRun))?.height ?? null);
+    }
     const latest = graph.runs.find(r => r.model === featured.baseline && r.id !== featured.hero);
     if (latest) heroLatest = {id: latest.id, milli: latest.milli, revision: latest.version};
     const forkRun = graph.runs.find(r => r.model === featured.fork);

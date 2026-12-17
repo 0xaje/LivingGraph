@@ -29,7 +29,18 @@ function walletData(reply: AdenaReply | undefined, fallback: string) {
 export function adenaProvider(): AdenaProvider | null {
   if (typeof window === 'undefined') return null;
   const provider = (window as any).adena;
-  return provider?.GetAccount && provider?.GetNetwork && provider?.DoContract ? provider : null;
+  return provider && ['AddEstablish', 'GetAccount', 'GetNetwork', 'DoContract'].every(name => typeof provider[name] === 'function') ? provider : null;
+}
+
+/** The extension can finish installing its page bridge after the first render. */
+export async function waitForAdena(): Promise<AdenaProvider | null> {
+  const deadline = Date.now() + 1200;
+  let provider = adenaProvider();
+  while (!provider && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    provider = adenaProvider();
+  }
+  return provider;
 }
 
 export class AdenaWallet {
@@ -37,7 +48,7 @@ export class AdenaWallet {
 
   async account(chain: string): Promise<Account> {
     const {provider} = this;
-    if (!provider) throw new WalletError('Install or enable the Adena extension in this browser.', 'not-installed');
+    if (!provider) throw new WalletError('LivingGraph could not detect Adena in this tab.', 'not-installed');
     const [account, network] = await Promise.all([
       provider.GetAccount().then(r => walletData(r, 'Could not read your Adena account.')),
       provider.GetNetwork().then(r => walletData(r, 'Could not read the Adena network.')),
@@ -53,7 +64,7 @@ export class AdenaWallet {
   }
 
   async connect(chain: string): Promise<Account> {
-    if (!this.provider?.AddEstablish) throw new WalletError('Install or enable the Adena extension in this browser.', 'not-installed');
+    if (!this.provider?.AddEstablish) throw new WalletError('LivingGraph could not detect Adena in this tab.', 'not-installed');
     const reply = await this.provider.AddEstablish('LivingGraph', chain);
     if (reply?.type !== 'ALREADY_CONNECTED') walletData(reply, 'Adena connection failed.');
     return this.account(chain);
