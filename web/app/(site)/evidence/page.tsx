@@ -4,55 +4,75 @@ import {DocsLayout, DocSection, DocTable} from '@/components/docs/DocsLayout';
 import {ProofVerifier} from '@/components/docs/ProofVerifier';
 import {CodeBlock} from '@/components/ui/CodeBlock';
 import {getConfig, getIndexStatus} from '@/lib/gno/server';
-import Link from 'next/link';
+import {transactionID} from '@/lib/tx-id.js';
 
-type Tx = {label: string; signer: string; confirmedHeight: number; hash: string};
 const short = (a: string) => `${a.slice(0, 7)}…${a.slice(-4)}`;
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {title: 'Evidence', description: 'Deployment manifest, test proofs with dates and commands, and an in-browser proof verifier.'};
 
-const toc = [{id: 'deployment', label: 'Deployment manifest'}, {id: 'transactions', label: 'Recorded transactions'}, {id: 'verify', label: 'Verify a proof'}, {id: 'tests', label: 'Test proofs'}, {id: 'reproduce', label: 'Reproduce locally'}];
+const toc = [{id: 'deployment', label: 'Deployment manifest'}, {id: 'transactions', label: 'Mainnet receipts'}, {id: 'verify', label: 'Verify a proof'}, {id: 'testnet', label: 'Onyx testnet history'}, {id: 'tests', label: 'Test proofs'}, {id: 'reproduce', label: 'Reproduce locally'}];
 
 // evidence/deployment.json, copied into web/data at build time.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const manifest = async (): Promise<any> => deployment;
+const {mainnet, onyx, onyxV2} = deployment;
+const historicalTransactions = [
+  ...onyx.deployments.map(d => ({label: `Upload ${d.path.split('/').pop()}`, signer: d.signer, confirmedHeight: d.confirmedHeight, hash: d.addpkgHash})),
+  ...onyx.demo.transactions,
+];
 
 export default async function EvidencePage() {
-  const [m, config, index] = await Promise.all([manifest(), getConfig(), getIndexStatus()]);
-  const networks = m ? (['onyx', 'mainnet'] as const).filter(k => m[k]).map(k => ({key: k, ...m[k]})) : [];
+  const [config, index] = await Promise.all([getConfig(), getIndexStatus()]);
+  const readsMainnet = config.ok && config.data.chain === mainnet.chainId;
+  const lastReceipt = mainnet.transactions.at(-1);
   return (
     <DocsLayout current="/evidence" eyebrow="Evidence" title="What was tested," italic="where, and how to repeat it." toc={toc}
       lead="Claims on this site point here. Everything below is either read live or checked into the repository with its date and command.">
       <DocSection id="deployment" title="Deployment manifest">
-        <DocTable caption="Networks in evidence/deployment.json" head={['Network', 'Chain', 'RPC', 'LivingGraph realms', 'Observed']} rows={[
+        <DocTable caption="Networks in evidence/deployment.json" head={['Network', 'Chain', 'RPC', 'Evidence', 'Observed']} rows={[
           ...(config.ok ? [[<strong key="n">This server</strong>, <code key="c">{config.data.chain}</code>, '—',
             <span key="r" className="flex flex-col font-mono text-[12.5px]"><span>{config.data.realms.dataset}</span><span>{config.data.realms.model}</span>{config.data.compute && <span>{config.data.compute.realm}</span>}</span>,
             index.ok ? `index ${index.data.state}${index.data.indexedThrough ? ` through ${index.data.indexedThrough}` : ''}` : 'read live']] : []),
-          ...networks.map(n => [n.key === 'mainnet' ? 'Mainnet' : 'Onyx testnet', <code key="c">{n.chainId}</code>, <code key="r" className="text-[12.5px] break-all">{n.rpc}</code>,
-            n.deployments?.length ? `${n.deployments.length} deployed` : <span key="d" className="text-warning">Not deployed yet</span>,
-            n.verification?.observedHeight ? `source verified at ${n.verification.observedHeight.toLocaleString('en-US')}` : n.observedHeight ? `height ${n.observedHeight.toLocaleString('en-US')} on ${n.observedOn}` : '—']),
+          ['Gno mainnet', <code key="c">{mainnet.chainId}</code>, <code key="r" className="text-[12.5px] break-all">{mainnet.rpc}</code>,
+            <a key="e" href="#transactions" className="underline underline-offset-2">{mainnet.transactions.length} verified receipts</a>,
+            lastReceipt ? `Release through block ${lastReceipt.height.toLocaleString('en-US')}` : '—'],
+          ['Onyx testnet history', <code key="c">{onyx.chainId}</code>, <code key="r" className="text-[12.5px] break-all">{onyx.rpc}</code>,
+            <a key="e" href="#testnet" className="underline underline-offset-2">Historical releases</a>,
+            `Initial source verification at block ${onyx.verification.observedHeight.toLocaleString('en-US')}`],
         ]} />
-        <p className="text-[14.5px]">{networks.some(n => n.key === 'mainnet' && n.deployments?.length)
-          ? 'Mainnet deployments are recorded below with their receipts.'
-          : 'Onyx testnet carries the verified deployment and the full demonstration. Mainnet uploads wait for funding and the owner’s approval.'}</p>
       </DocSection>
-      <DocSection id="transactions" title="Recorded transactions">
-        {networks.filter(n => n.deployments?.length || n.demo?.transactions?.length).map(n => {
-          const linked = config.ok && config.data.chain === n.chainId;
-          const tx = (hash: string) => linked ? <Link key="h" href={`/tx/${n.chainId}/${hash}`} className="font-mono text-[12.5px] underline underline-offset-2">{hash.slice(0, 12)}…</Link> : <code key="h" className="text-[12.5px]">{hash.slice(0, 12)}…</code>;
-          const rows: Tx[] = [
-            ...(n.deployments ?? []).map((d: {path: string; signer: string; confirmedHeight: number; addpkgHash: string}) => ({label: `Upload ${d.path.split('/').pop()}`, signer: d.signer, confirmedHeight: d.confirmedHeight, hash: d.addpkgHash})),
-            ...(n.demo?.transactions ?? []),
-          ];
-          return <DocTable key={n.key} caption={`${n.key === 'mainnet' ? 'Mainnet' : 'Onyx testnet'} transactions, ${rows.length} confirmed`} head={['Action', 'Signer', 'Block', 'Hash']}
-            rows={rows.map(t => [t.label, <code key="s" className="text-[12.5px]">{short(t.signer)}</code>, t.confirmedHeight.toLocaleString('en-US'), tx(t.hash)])} />;
-        })}
-        <p className="text-[14.5px]">Each hash opens its receipt when this server reads the same chain. The full manifest, with gas, source digests and replay results, is <code>evidence/deployment.json</code>.</p>
+      <DocSection id="transactions" title="Verified mainnet receipts">
+        <p>Each transaction below was checked against its Gno mainnet block and successful execution result. You can open the receipts without a wallet.</p>
+        <DocTable caption={`Mainnet transactions, ${mainnet.transactions.length} verified`} head={['Step', 'Action', 'Role', 'Block', 'Transaction hash']}
+          rows={mainnet.transactions.map(t => {
+            const {hex} = transactionID(t.hash);
+            const href = readsMainnet ? `/tx/${mainnet.chainId}/${hex}` : new URL(`/tx?hash=0x${hex}`, mainnet.rpc).href;
+            return [t.step, t.label, <span key="role" className="capitalize">{t.role}</span>, t.height.toLocaleString('en-US'),
+              <a key="hash" href={href} className="block break-all font-mono text-[12px] underline underline-offset-2">{hex}</a>];
+          })} />
+        <p className="text-[14.5px]"><a href="https://github.com/0xaje/LivingGraph/blob/main/evidence/deployment.json" className="underline underline-offset-2">View the deployment manifest on GitHub</a>.</p>
       </DocSection>
       <DocSection id="verify" title="Verify a proof">
-        <p>Download a proof from any record page, then check it here. The verifier recomputes the transaction hash, the input digests and the arithmetic. It does not prove consensus inclusion or that the data is true.</p>
+        <p>Download a proof from any record page and check it here without a wallet. The verifier checks the transaction hash and input digests and recomputes supported arithmetic. Results using contributed operators such as <code>x:iqr</code> rely on Gno replay for the calculation.</p>
         <ProofVerifier />
+      </DocSection>
+      <DocSection id="testnet" title="Onyx testnet history">
+        <p>These earlier releases ran on Onyx (<code>{onyx.chainId}</code>) before the move to mainnet.</p>
+        <details className="rounded-[20px] border border-line p-4">
+          <summary className="cursor-pointer font-semibold">2025 BLS walkthrough · {onyxV2.transactions.length} testnet transactions</summary>
+          <div className="mt-4">
+            <DocTable caption="Onyx BLS walkthrough transactions" head={['Step', 'Action', 'Block', 'Hash']}
+              rows={onyxV2.transactions.map(t => [t.step, t.label, t.height.toLocaleString('en-US'),
+                <code key="hash" className="break-all">{transactionID(t.hash).hex}</code>])} />
+          </div>
+        </details>
+        <details className="rounded-[20px] border border-line p-4">
+          <summary className="cursor-pointer font-semibold">Early explorer demo · {historicalTransactions.length} testnet transactions</summary>
+          <div className="mt-4">
+            <DocTable caption="Early Onyx demo transactions" head={['Action', 'Signer', 'Block', 'Hash']}
+              rows={historicalTransactions.map(t => [t.label, <code key="signer">{short(t.signer)}</code>, t.confirmedHeight.toLocaleString('en-US'),
+                <code key="hash" className="break-all">{t.hash}</code>])} />
+          </div>
+        </details>
       </DocSection>
       <DocSection id="tests" title="Test proofs">
         <DocTable caption="Test suites and their commands" head={['Suite', 'Command', 'Covers']} rows={[
