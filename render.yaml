@@ -26,9 +26,9 @@ services:
         - sdk/**/*.test.mjs
     envVars:
       - key: LIVINGGRAPH_RPC_URL
-        value: https://rpc.onyx.testnets.gno.land:443
+        value: https://rpc.gno.land:443
       - key: LIVINGGRAPH_CHAIN_ID
-        value: onyx-1
+        value: gnoland-1
       - key: LIVINGGRAPH_DATASET_REALM
         value: gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/dataset
       - key: LIVINGGRAPH_MODEL_REALM
@@ -36,8 +36,10 @@ services:
       - key: LIVINGGRAPH_COMPUTE_REALM
         value: gno.land/r/g1z9jymvxrar74mxa0xv5043a9ey6zld9yrpqg0e/compute
       - key: LIVINGGRAPH_GNOWEB_URL
-        value: https://onyx.testnets.gno.land
+        value: https://gno.land
       - key: LIVINGGRAPH_INDEX_START_HEIGHT
-        value: "1857227"
+        value: "2327860"
+      - key: LIVINGGRAPH_INDEX_DB
+        value: /data/gnoland-1.sqlite
       - key: LIVINGGRAPH_METRICS_TOKEN
         generateValue: true
