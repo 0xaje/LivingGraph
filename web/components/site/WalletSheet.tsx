@@ -37,7 +37,7 @@ export function WalletSheet() {
       {status === 'not-installed' && (
         <div className="flex flex-col gap-4">
           <p className="text-[15px] text-ink-2 leading-relaxed">LivingGraph couldn’t detect Adena in this tab. If it’s already installed, check that the extension can access this site, then reload the page.</p>
-          <Button size="lg" onClick={() => void connect()}>Check for Adena again</Button>
+          <Button size="lg" onClick={() => void connect()}>Adena</Button>
           <a href="https://www.adena.app/" target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'lg')}>Get Adena <ExternalLink size={16} aria-hidden="true" /></a>
         </div>
       )}
