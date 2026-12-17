@@ -29,7 +29,7 @@ export default async function Home() {
   const home = await loadHome();
   const net = home ? networkFor(home.chain) : null;
   const sourceLine = home && net
-    ? `Read from the LivingGraph realms on ${net.name} at block ${home.height.toLocaleString('en-US')}.${net.kind !== 'mainnet' ? ` ${net.dataLabel}, labelled as such until the mainnet deployment.` : ''}`
+    ? `Read from the LivingGraph realms on ${net.name} at block ${home.height.toLocaleString('en-US')}.${net.kind !== 'mainnet' ? ` ${net.dataLabel}.` : ''}`
     : 'The LivingGraph read service is unreachable right now, so no live figures are shown.';
   const tryIt = home?.tryIt;
   const peak = tryIt?.combos.find(c => c.key === `${tryIt.revisions[1].version}:${tryIt.methods[1].id}`);
@@ -122,7 +122,7 @@ export default async function Home() {
             <p className="text-[16px] sm:text-[17px] leading-relaxed text-ink-2">A result depends on two things you can hold fixed: the data revision and the method. Move one at a time and the record tells you which one moved the number.</p>
           </div>
           {tryIt && home ? <TryIt data={tryIt} chain={home.chain} /> : (
-            <EmptyState title="Try it needs the featured case" body={`The featured case is not recorded on ${net?.name ?? 'this network'} yet, so there is nothing real to compare.`} action={{href: '/atlas', label: 'Open the atlas'}} />
+            <EmptyState title="Comparison unavailable" body="Both featured data revisions need to be readable before you can compare them." action={{href: '/atlas', label: 'Open the atlas'}} />
           )}
         </div>
       </section>
@@ -143,7 +143,7 @@ export default async function Home() {
                   <div className="flex justify-between items-baseline"><span className="text-[12px] text-ink-2">output</span><span className="serif tabular text-[28px]">{tryIt ? formatMilli(tryIt.combos[0].milli) : '—'}</span></div>
                 </div>
               )},
-            {n: '3', h: 'Replay', p: 'Anyone replays the run in Gno against the pinned revision, or recalculates it in the browser. A matching result gets the stamp. A portable proof file lets anyone check it offline.',
+            {n: '3', h: 'Replay', p: 'Replay the run in Gno against the pinned revision. Built-in methods also recalculate in the browser. Download the proof to check the inputs, transaction, and replay.',
               art: <ReplayStamp size={132} tone="surface" land={false} label="Example replay stamp" />},
           ].map((card, i) => (
             <Reveal key={card.n} delay={i * 60} className="group rounded-[22px] border border-line bg-surface overflow-hidden flex flex-col transition-transform duration-[120ms] hover:-translate-y-0.5">
@@ -188,9 +188,9 @@ export default async function Home() {
                   href={`/r/${r.chain}/${r.id}`} stamp={false} />
               ))}
             </div>
-            <p className="text-[12.5px] text-ink-3">{net?.kind === 'mainnet' ? 'Records from gnoland-1.' : `${net?.dataLabel} from ${net?.name}. Mainnet records replace these once the realms are deployed.`}</p>
+            <p className="text-[12.5px] text-ink-3">{net?.kind === 'mainnet' ? 'Records from gnoland-1.' : `${net?.dataLabel} from ${net?.name}.`}</p>
           </>
-        ) : <EmptyState title={`No runs on ${net?.name ?? 'this network'} yet`} body="Record the first run of a method and it appears here." action={{href: '/contribute', label: 'Record a run'}} />}
+        ) : <EmptyState title={home ? 'No runs recorded yet' : 'Recent records are unavailable'} body={home ? 'Record the first run of a method and it appears here.' : 'Try again when the read service is available.'} action={home ? {href: '/contribute', label: 'Record a run'} : {href: '/status', label: 'Check network status'}} />}
       </section>
 
       {/* TRUST */}
@@ -218,13 +218,11 @@ export default async function Home() {
           <CodeBlock filename="replay.ts" lang="ts" code={`// Read a recorded run and replay it. No wallet, no API key.
 const base = "${publicURL()}/api"
 const run = await fetch(\`\${base}/object?kind=run&id=1\`).then(r => r.json())
-// { item: { model: "${tryIt?.methods[0].id ?? 'rainfall-mean'}", version: 1, milli: ${tryIt?.combos[0].milli ?? 20000} } }
 const check = await fetch(\`\${base}/replay?id=1\`).then(r => r.json())
-// { milli: ${tryIt?.combos[0].milli ?? 20000}, matches: true }
 const proof = await fetch(\`\${base}/run-proof?id=1\`).then(r => r.json())
 // portable evidence: input digest, realm source digests, raw tx`} />
           <dl className="grid grid-cols-3 gap-3">
-            {[['1', 'read per record'], ['0', 'keys to read or replay'], ['SHA-256', 'digests in every proof']].map(([v, l]) => (
+            {[['1', 'endpoint for a run'], ['0', 'keys to read or replay'], ['SHA-256', 'digests in every proof']].map(([v, l]) => (
               <div key={l} className="rounded-2xl border border-line bg-surface p-4 flex flex-col gap-1">
                 <dd className="serif tabular text-[28px] sm:text-[32px] font-medium leading-none order-1">{v}</dd>
                 <dt className="text-[12.5px] text-ink-2 order-2">{l}</dt>
@@ -234,7 +232,7 @@ const proof = await fetch(\`\${base}/run-proof?id=1\`).then(r => r.json())
         </div>
         <div className="flex flex-col gap-6 order-1 lg:order-2">
           <SectionHeading eyebrow="For builders and researchers" plain="Cite the run," italic="not a screenshot." />
-          <p className="text-[16px] sm:text-[17px] leading-relaxed text-ink-2">Every dataset, method and run is readable from the realm’s render routes or the read API. Pin a run in a paper, dashboard or notebook and let readers replay it, or download its proof and verify it offline.</p>
+          <p className="text-[16px] sm:text-[17px] leading-relaxed text-ink-2">Every dataset, method and run is readable from the realm’s render routes or the read API. Pin a run in a paper, dashboard or notebook and let readers replay it, or download its proof and check it with the proof verifier.</p>
           {tryIt && home && (
             <Link href={`/developers#badge`} className="self-start inline-flex items-center gap-2.5 rounded-full border border-verified/40 bg-verified-soft px-4 h-11 font-mono text-[12.5px] text-verified">
               <Check size={15} aria-hidden="true" /> Reproducible · {tryIt.methods[0].id} v{tryIt.revisions[0].version} · {formatMilli(tryIt.combos[0].milli)}

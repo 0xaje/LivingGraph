@@ -4,7 +4,7 @@ import {classicMilli} from '@/lib/compute';
 import {formulaFor} from '@/lib/format';
 import type {RecordData} from '@/components/record/ResultRecord';
 import type {Graph, Run} from '@/lib/gno/types';
-import {discover, graphOrNull, indexStatus, loadComputeMethods, loadComputeRuns, loadRevisions, loadTotals, modelFor, replayLatest, runEvent} from './core';
+import {discover, graphOrNull, loadComputeMethods, loadRevisions, loadTotals, modelFor, replayLatest, runEvent} from './core';
 
 export interface TryCombo {
   key: string;
@@ -51,8 +51,8 @@ export async function loadHome(): Promise<HomeData | null> {
   if (!graph) return null;
   const readAt = Date.now();
   const featured = caseFor(graph.chain);
-  const [totals, replays, index, compute, computeRuns] = await Promise.all([
-    loadTotals(graph), replayLatest(graph), indexStatus(), loadComputeMethods(), loadComputeRuns(),
+  const [totals, replays, compute] = await Promise.all([
+    loadTotals(graph), replayLatest(graph), loadComputeMethods(),
   ]);
 
   // Seals for every dataset that appears in the recent runs and the featured case.
@@ -89,8 +89,7 @@ export async function loadHome(): Promise<HomeData | null> {
 
     const baseline = modelFor(graph, featured.baseline);
     const fork = modelFor(graph, featured.fork);
-    if (baseline && fork) {
-      const owners = new Map<string, string>();
+    if (baseline && fork && featured.revisions.every(version => seals[version - 1]?.length)) {
       const combos: TryCombo[] = [];
       for (const revision of featured.revisions) {
         const values = seals[revision - 1] ?? [];
@@ -98,11 +97,10 @@ export async function loadHome(): Promise<HomeData | null> {
           const runId = featured.runs[`${revision}:${m.id}`] ?? null;
           const run = runId ? byId.get(runId) : undefined;
           const recorded = Boolean(run && run.model === m.id && run.version === revision);
-          const milli = recorded ? run!.milli : values.length ? classicMilli(m.algorithm, values) : 0;
+          const milli = recorded ? run!.milli : classicMilli(m.algorithm, values);
           combos.push({key: `${revision}:${m.id}`, revision, method: m.id, milli, formula: formulaFor(m.algorithm, values),
             runId: recorded ? run!.id : null, recorded, matches: recorded ? replays.get(run!.id)?.matches ?? null : null});
         }
-        owners.set(baseline.id, baseline.owner); owners.set(fork.id, fork.owner);
       }
       tryIt = {
         dataset: featured.dataset,
@@ -149,7 +147,7 @@ export async function loadHome(): Promise<HomeData | null> {
 
   const replayed = replays.size;
   const matched = [...replays.values()].filter(r => r.matches).length;
-  void index; void computeRuns;
+
   return {
     chain: graph.chain, height: graph.height, readAt, hero, heroLatest, heroFork, tryIt, recent, story, ticker,
     stats: {datasets: totals.datasets, methods: totals.models + totals.computeMethods, runs: totals.runs + totals.computeRuns, matched, replayed},

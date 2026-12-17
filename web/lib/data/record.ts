@@ -42,12 +42,20 @@ export async function loadClassicRecord(chain: string, id: number): Promise<Load
   const check = await chainCheck(chain);
   if (!check.ok) return check.result;
   const read = await getRun(id);
-  if (!read.ok) return read.status === 404 ? {status: 'not-found'} : {status: 'unavailable', error: read.error};
-  const run = read.data.item;
-  const model = read.data.related.find(r => r.kind === 'model')?.item as Model | undefined;
-  const dataset = read.data.related.find(r => r.kind === 'dataset')?.item as Dataset | undefined;
-  if (!model || !dataset) return {status: 'unavailable', error: 'The run’s method or dataset could not be read.'};
-  const height = read.data.height;
+  if (!read.ok && read.status === 404) return {status: 'not-found'};
+  // The live graph can still answer when the individual run lookup fails.
+  const fallback = read.ok ? null : await graphOrNull();
+  const graphRecord = fallback?.chain === chain ? fallback : null;
+  const run = read.ok ? read.data.item : graphRecord?.runs.find(item => item.id === id);
+  const model = read.ok ? read.data.related.find(r => r.kind === 'model')?.item
+    : graphRecord?.models.find(item => item.id === run?.model);
+  const dataset = read.ok ? read.data.related.find(r => r.kind === 'dataset')?.item
+    : graphRecord?.datasets.find(item => item.id === model?.dataset);
+  const height = read.ok ? read.data.height : graphRecord?.height;
+  const realm = read.ok ? read.data.realm : graphRecord?.realms.model;
+  if (!run || !model || !dataset || !height || !realm) {
+    return {status: 'unavailable', error: read.ok ? 'The run’s method or dataset could not be read.' : read.error};
+  }
   const [revisions, pinned, latest, event, dsEvents, mEvent, graph, config, parentRead, driftRead] = await Promise.all([
     loadRevisions(dataset.id, dataset.latest, height),
     loadRevisionDetail(dataset.id, run.version, height),
@@ -71,7 +79,7 @@ export async function loadClassicRecord(chain: string, id: number): Promise<Load
   };
   const base = config.ok ? config.data.modelURL : null;
   return {status: 'ok', data: {
-    chain, realm: read.data.realm, height, readAt: read.readAt, run, model, parent, dataset, revisions, pinned, latest, event,
+    chain, realm, height, readAt: read.readAt, run, model, parent, dataset, revisions, pinned, latest, event,
     revisionEvent: dsEvents?.find(e => e.version === run.version) ?? null, modelEvent: mEvent, record,
     since: {laterRevisions: dataset.latest - run.version, sameMethodNow, forksOnLater},
     gnoweb: base && config.ok ? {run: `${base}:api-v1/run/${run.id}/detail`, dataset: `${config.data.datasetURL}:api-v1/${dataset.id}/${run.version}`} : null,

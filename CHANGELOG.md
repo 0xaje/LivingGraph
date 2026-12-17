@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Classic result pages can use the live graph if a related-object request fails. The landing page reports unavailable data without showing false comparisons or development values.
+
 - Mainnet preflight checks each funded Onyx signer and all five destination paths. Mainnet release steps ask before signing a simulation and again before broadcast, with a receipt journal for safe resume after GPAS. CI rehearses the release on Gno v1.9.0.
 - The browser CI sweep checks the live BLS fixture routes and expected HTTP statuses. Readers can focus observation charts to scroll them with the keyboard.
 

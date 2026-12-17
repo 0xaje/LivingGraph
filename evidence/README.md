@@ -140,3 +140,9 @@ The BLS story signed on `onyx-1` by three accounts with `scripts/release.ps1 sto
 - A local read service on the new realms (index from block 1,857,227) asserted the values from the BLS extract: model runs 48.666, 15.083 and 108.000; compute runs 584.000 (recorded through the report realm), 37.155, −403.000, 11.170 (the Gno operator `x:iqr`) and −2.541; every Gno replay a match; drift for `jobs-added-2025` 584.000 on v1 and 181.000 on v2; the operator registry lists `iqr` from the challenger's realm.
 - `vm/qrender` of the report realm replays its citation in Gno and prints "The data was corrected after this was cited. On v2 the same method gives 181.000 thousand-jobs (-403.000)."
 
+
+## December 17, 2026 public mainnet read check
+
+- npm test passed 40 tests at the repository root. In web/, npm run typecheck, npm test (20 tests) and npm run build passed with Node.js 26.14.0 and Next.js 16.5.1 on Windows.
+- A local production Next.js build used a loopback proxy to the public mainnet read service. Substituting HTTP 503 for classic run 1's individual lookup still rendered the mainnet result and its proof link through the live graph. Substituting HTTP 503 for payroll revision 2 displayed the comparison outage state without development sample values.
+- The public landing page and its audited internal destinations returned HTTP 200. The public readiness endpoint reported a current mainnet index. All eight mainnet proof files verified against the release journal. The IQR proof uses the on-chain replay for its contributed operator.
